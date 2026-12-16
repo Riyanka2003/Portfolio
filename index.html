@@ -49,8 +49,35 @@
         .extracurriculars-bg { background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/download%20(2).jpeg'); }
         .contact-bg { background-image: url('https://images.unsplash.com/photo-1586769852836-bc069f19e1b6?auto=format&fit=crop&q=80&w=774'); }
         
-        .show-carousel { display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 1rem; scrollbar-width: none; }
+        .carousel-wrapper { position: relative; }
+        .show-carousel { display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 1rem; scrollbar-width: none; scroll-behavior: smooth; }
         .show-carousel::-webkit-scrollbar { display: none; }
+        .carousel-arrow {
+            position: absolute;
+            top: calc(50% - 0.5rem);
+            transform: translateY(-50%);
+            z-index: 30;
+            width: 2.75rem;
+            height: 4.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(20, 20, 20, 0.55);
+            backdrop-filter: blur(4px);
+            color: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: opacity 0.25s ease, background-color 0.2s ease, transform 0.2s ease, color 0.2s ease;
+        }
+        .carousel-arrow:hover {
+            background: rgba(20, 20, 20, 0.85);
+            color: #ffffff;
+            transform: translateY(-50%) scale(1.06);
+        }
+        .carousel-arrow-left { left: 0.75rem; }
+        .carousel-arrow-right { right: 0.75rem; }
+        .carousel-arrow.is-hidden { opacity: 0; pointer-events: none; }
         
         /* HORIZONTAL RECTANGLE DIMENSIONS */
         .show-card { 
@@ -85,9 +112,91 @@
             stroke: currentColor;
         }
 
+        /* --- NETFLIX "R" CANVAS RIBBON-STRIPE SEGREGATION INTRO --- */
+        #netflix-intro {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #000000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            user-select: none;
+            transition: opacity 0.55s ease;
+        }
+        #netflix-intro.is-done {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #netflix-intro.is-hidden {
+            display: none;
+        }
+        #nf-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            pointer-events: none;
+        }
+        .nf-prompt {
+            position: fixed;
+            left: 50%;
+            top: calc(50% + clamp(105px, 20vh, 165px));
+            transform: translateX(-50%);
+            z-index: 3;
+            text-align: center;
+            transition: opacity 0.25s ease;
+            white-space: nowrap;
+        }
+        #netflix-intro.is-playing .nf-prompt {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .nf-skip-btn {
+            position: fixed;
+            right: 1.5rem;
+            bottom: 1.5rem;
+            z-index: 10000;
+            padding: 0.45rem 1rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.8);
+            background: rgba(20, 20, 20, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+        .nf-skip-btn:hover {
+            background: rgba(229, 9, 20, 0.85);
+            border-color: #e50914;
+            color: #ffffff;
+        }
+
     </style>
 </head>
-<body class="antialiased">
+<body class="antialiased overflow-hidden">
+
+    <!-- Netflix "R" Ribbon-Stripe Segregation Intro Overlay -->
+    <div id="netflix-intro" class="is-waiting" role="dialog" aria-label="RiyankaFlix Intro">
+        <audio id="nf-tadum-audio" src="/assets/aistudio/NETFLIX_Sounds_Effect__c1ee19a4.mp3" preload="auto"></audio>
+        <canvas id="nf-canvas" aria-hidden="true"></canvas>
+
+        <div id="nf-prompt" class="nf-prompt">
+            <button id="nf-enter-btn" type="button" class="inline-flex items-center gap-2 bg-[#e50914] hover:bg-[#f40612] text-white text-sm font-bold tracking-wide px-6 py-2.5 rounded shadow-lg transition-transform hover:scale-105 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4"><path d="M8 5v14l11-7z"/></svg>
+                Enter RiyankaFlix
+            </button>
+            <p class="mt-2.5 text-xs tracking-widest uppercase text-gray-400">Click anywhere for sound</p>
+        </div>
+
+        <button id="nf-skip-btn" type="button" class="nf-skip-btn">Skip Intro</button>
+    </div>
 
     <header class="fixed top-0 left-0 right-0 z-50 p-4 md:p-6 header-gradient transition-colors duration-300">
         <nav class="container mx-auto flex justify-between items-center">
@@ -125,11 +234,14 @@
                         Welcome to my curated collection of data-backed stories. Grounded in an engineering mindset, I direct and produce solutions that turn messy numbers into sharp product decisions, consulting strategies, and category wins. Think of me as a strategic detective—connecting raw signals to real-world impact.
                     </p>
                     <div class="mt-4 md:mt-6 flex gap-3">
-                        <a href="https://drive.google.com/drive/folders/1nl6_pIWaV9hQvX4Pohz0ZE9sHf6gTo-y?usp=sharing" target="_blank" class="flex items-center gap-2 bg-white text-black font-bold px-4 md:px-6 py-2 rounded hover:bg-gray-200 transition-colors">
+                        <a href="/assets/aistudio/RIYANKA_BHOWMIK_CV_79a432a2.pdf" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 bg-white text-black font-bold px-4 md:px-6 py-2 rounded hover:bg-gray-200 transition-colors">
                             <i data-lucide="play" class="w-5 h-5 text-black fill-black"></i> Resume
                         </a>
-                        <a href="https://www.linkedin.com/in/riyanka-bhowmik-04882b216/" target="_blank" class="flex items-center gap-2 bg-gray-600/70 text-white font-bold px-4 md:px-6 py-2 rounded hover:bg-gray-500/70 transition-colors">
-                            <i data-lucide="linkedin" class="w-5 h-5"></i> LinkedIn
+                        <a href="https://www.linkedin.com/in/riyanka-bhowmik-04882b216/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 bg-gray-600/70 text-white font-bold px-4 md:px-6 py-2 rounded hover:bg-gray-500/70 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 shrink-0" aria-hidden="true">
+                                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+                            </svg>
+                            LinkedIn
                         </a>
                     </div>
                 </div>
@@ -155,105 +267,84 @@
                     <div class="mb-8">
                         <h3 class="text-xl font-bold text-gray-200 mb-4">Languages & Tools</h3>
                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path d="M16.18,9.55a1.73,1.73,0,0,0-1.7,1.75,1.68,1.68,0,0,0,1.7,1.72,1.7,1.7,0,0,0,1.71-1.72A1.72,1.72,0,0,0,16.18,9.55Zm-8.36,0a1.73,1.73,0,0,0-1.7,1.75,1.68,1.68,0,0,0,1.7,1.72,1.7,1.7,0,0,0,1.71-1.72A1.72,1.72,0,0,0,7.82,9.55ZM12,2A10,10,0,0,0,2,12a10,10,0,0,0,10,10,10,10,0,0,0,10-10A10,10,0,0,0,12,2Zm5.68,14.21a.57.57,0,0,1-.54.16,3,3,0,0,1-2.61-1.51,1,1,0,0,0-.89-.55H10.36a1,1,0,0,0-.89.55,3,3,0,0,1-2.61,1.51.57.57,0,0,1-.54-.16.63.63,0,0,1-.15-.55,1.26,1.26,0,0,1,.29-.72c.23-.35.53-.74.88-1.16A5.23,5.23,0,0,1,8.3,9.55,3.13,3.13,0,0,1,10.15,8h3.7a3.13,3.13,0,0,1,1.85,1.57,5.23,5.23,0,0,1,1,1.81c.35.42.65.81.88,1.16a1.26,1.26,0,0,1,.29.72A.63.63,0,0,1,17.68,16.21Z"/></svg>
                                 <span class="font-semibold">Python</span>
                             </div>
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path d="M12.45,21.05a1.2,1.2,0,0,1-.85-.35L7.2,16.3a.5.5,0,0,1,0-.7l6-6a.5.5,0,0,1,.7,0l4.4,4.4a.5.5,0,0,1,0,.7L13.3,19.7a1.2,1.2,0,0,1-.85,1.35Zm-1.6-6.1,3.45,3.45,3.25-3.25-3.45-3.45Zm5-5-3-3L16.3,3.5a.5.5,0,0,1,.7,0L21.4,8a.5.5,0,0,1,0,.7Z M10.45,9.05,2.6,16.9a.5.5,0,0,0,0,.7l4.4,4.4a.5.5,0,0,0,.7,0l7.85-7.85a.5.5,0,0,0,0-.7l-4.4-4.4a.5.5,0,0,0-.7,0Z M8.25,18.05,4.8,14.6l6.1-6.1,3.45,3.45Z"/></svg>
-                                <span class="font-semibold">Java</span>
-                            </div>
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path d="M13,3V11H21V3M19,9H15V5H19M13,21H21V13H13M19,19H15V15H19M3,21H11V13H3M9,19H5V15H9M3,3V11H11V3M9,9H5V5H9Z"/></svg>
-                                <span class="font-semibold">C/C++</span>
-                            </div>
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path d="M12,2A10,10,0,0,0,2,12A10,10,0,0,0,12,22A10,10,0,0,0,22,12A10,10,0,0,0,12,2M12,4A8,8,0,0,1,20,12A8,8,0,0,1,12,20A8,8,0,0,1,4,12A8,8,0,0,1,12,4M11,6V8H8V10H11V12H9C7.9,12,7,12.9,7,14V16C7,17.1,7.9,18,9,18H13V16H16V14H13V12H15C16.1,12,17,11.1,17,10V8C17,6.9,16.1,6,15,6H11M9,14V16H11V14H9M13,8V10H15V8H13Z"/></svg>
-                                <span class="font-semibold">SQL</span>
-                            </div>
-                             <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path d="M21 15.462c.32-1.385.1-2.92-.6-4.14-.9-1.52-2.42-2.52-4.16-2.74-.26-1.92-1.2-3.64-2.74-4.86-1.52-.9-3.26-1.12-4.86-.6-2.18.72-3.64 2.44-4.14 4.68-.08.34-.13.7-.13 1.06c0 .42.06.84.18 1.26-1.6.46-2.92 1.6-3.48 3.16-.72 2.06-.26 4.36 1.14 5.8 1.4 1.46 3.48 2.02 5.54 1.56 1.52.92 3.26 1.12 4.86.62 2.18-.72 3.64-2.46 4.14-4.7.08-.34.13-.7.13-1.06c0-.42-.06-.84-.18-1.26a3.243 3.243 0 011.14-2.22zM12 21.06c-1.34.42-2.76.12-3.88-.78s-1.84-2.28-1.84-3.78c0-1.74 1.02-3.3 2.58-3.92.5-.2.8-.74.68-1.28a3.733 3.733 0 01.32-3.26c.56-1.16 1.7-1.94 2.94-2.16.54-.1 1.06.26 1.22.78.36 1.22.14 2.54-.58 3.52-.28.38-.28.9 0 1.28.28.38.74.5 1.1.34 1.74-.8 3.78-.36 4.9 1.14.72.96 1 2.22.78 3.46-.38 2.02-2.12 3.58-4.22 3.82-.44.06-.82-.24-.92-.66a1.325 1.325 0 00-1.02-.92c-.6-.12-1.2.14-1.56.64a2.22 2.22 0 00-.54 1.86z"/></svg>
-                                <span class="font-semibold">JavaScript</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="mb-8">
-                        <h3 class="text-xl font-bold text-gray-200 mb-4">Data Analytics & Machine Learning</h3>
-                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="table-2" class="w-8 h-8"></i>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
                                 <span class="font-semibold">Pandas</span>
                             </div>
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="calculator" class="w-8 h-8"></i>
-                                <span class="font-semibold">NumPy</span>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+                                <span class="font-semibold">Numpy</span>
                             </div>
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="cpu" class="w-8 h-8"></i>
-                                <span class="font-semibold">Scikit-learn</span>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                                <span class="font-semibold">Matplotlib</span>
                             </div>
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="bar-chart-3" class="w-8 h-8"></i>
-                                <span class="font-semibold">Tableau</span>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+                                <span class="font-semibold">MySQL</span>
                             </div>
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="area-chart" class="w-8 h-8"></i>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4"/><path d="M11 16V8"/><path d="M15 16v-6"/><path d="M19 16v-9"/></svg>
                                 <span class="font-semibold">Power BI</span>
                             </div>
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
-                                <span class="font-semibold">Excel</span>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>
+                                <span class="font-semibold">MS Excel</span>
                             </div>
-                             <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="brain-circuit" class="w-8 h-8"></i>
-                                <span class="font-semibold">Vertex AI</span>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>
+                                <span class="font-semibold">Tableau</span>
                             </div>
                         </div>
                     </div>
                     <div class="mb-8">
-                        <h3 class="text-xl font-bold text-gray-200 mb-4">Web Development & UX</h3>
+                        <h3 class="text-xl font-bold text-gray-200 mb-4">Platforms</h3>
                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="code" class="w-8 h-8"></i>
-                                <span class="font-semibold">HTML/CSS</span>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path d="M20.4 2.1l-16.8 6.9 7.8 2.1 2.1 7.8 6.9-16.8zM12.4 12.4l-4.5-1.2 10.8-4.5-5.1 10.2-1.2-4.5z"/></svg>
+                                <span class="font-semibold">VS Code</span>
                             </div>
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                               <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path d="M16.32 8.7L12 2.34L7.68 8.7H2.4l9.6 13.01L21.6 8.7h-5.28zM12 5.16l2.35 3.54h-4.7l2.35-3.54zM8.76 10.7h6.48l-3.24 4.32L8.76 10.7z"/></svg>
-                                <span class="font-semibold">Bootstrap</span>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>
+                                <span class="font-semibold">Arduino</span>
                             </div>
-                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                               <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path d="M7.5 0A7.5 7.5 0 0 0 0 7.5v9A7.5 7.5 0 0 0 7.5 24h9a7.5 7.5 0 0 0 7.5-7.5v-9A7.5 7.5 0 0 0 16.5 0h-9Zm0 2.812h9a4.688 4.688 0 0 1 4.688 4.688v9a4.688 4.688 0 0 1-4.688 4.688h-9A4.688 4.688 0 0 1 2.812 16.5v-9A4.688 4.688 0 0 1 7.5 2.812Zm4.219 1.407a1.406 1.406 0 1 0 0 2.812a1.406 1.406 0 1 0 0-2.812Zm-4.22 2.812a4.22 4.22 0 0 0-4.218 4.219a4.22 4.22 0 0 0 4.219 4.218a4.22 4.22 0 0 0 4.218-4.218A4.22 4.22 0 0 0 7.5 7.031Zm4.219 0a4.22 4.22 0 0 0-4.219 4.219a4.22 4.22 0 0 0 4.22 4.218a4.22 4.22 0 0 0 4.218-4.218A4.22 4.22 0 0 0 11.72 7.031Z"/></svg>
-                                <span class="font-semibold">Figma</span>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 17c2 0 2.8-1 2.8-2.8V10c0-2 1-3.3 3.2-3"/><path d="M9 11.2h5.7"/></svg>
+                                <span class="font-semibold">MATLAB</span>
+                            </div>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M11 9h4a2 2 0 0 0 2-2V3"/><circle cx="9" cy="9" r="2"/><path d="M7 21v-4a2 2 0 0 1 2-2h4"/><circle cx="15" cy="15" r="2"/></svg>
+                                <span class="font-semibold">KiCad</span>
+                            </div>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+                                <span class="font-semibold">Git</span>
                             </div>
                         </div>
                     </div>
                     <div>
-                        <h3 class="text-xl font-bold text-gray-200 mb-4">Platforms & Other Tools</h3>
+                        <h3 class="text-xl font-bold text-gray-200 mb-4">Electrical Core Competencies</h3>
                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-                           <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="function-square" class="w-8 h-8"></i>
-                                <span class="font-semibold">MATLAB</span>
-                           </div>
-                           <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="notebook-text" class="w-8 h-8"></i>
-                                <span class="font-semibold">Jupyter</span>
-                           </div>
-                           <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="cloud" class="w-8 h-8"></i>
-                                <span class="font-semibold">Google Colab</span>
-                           </div>
-                           <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path d="M20.4 2.1l-16.8 6.9 7.8 2.1 2.1 7.8 6.9-16.8zM12.4 12.4l-4.5-1.2 10.8-4.5-5.1 10.2-1.2-4.5z"/></svg>
-                                <span class="font-semibold">VS Code</span>
-                           </div>
-                           <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="palette" class="w-8 h-8"></i>
-                                <span class="font-semibold">Canva</span>
-                           </div>
-                           <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300">
-                                <i data-lucide="pen-tool" class="w-8 h-8"></i>
-                                <span class="font-semibold">Adobe Suite</span>
-                           </div>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+                                <span class="font-semibold">Power Systems</span>
+                            </div>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <span class="font-semibold">Electrical Machines</span>
+                            </div>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+                                <span class="font-semibold">Control Systems</span>
+                            </div>
+                            <div class="content-card flex flex-col items-center justify-center p-4 rounded-lg space-y-2 text-gray-300 text-center">
+                                <svg class="lucide w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12h4"/><path d="M18 16h4"/><path d="M18 8h4"/><path d="M2 12h4"/><path d="M2 16h4"/><path d="M2 8h4"/><path d="M12 2v4"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M12 18v4"/><path d="M16 18v4"/><path d="M8 18v4"/><rect width="12" height="12" x="6" y="6" rx="2"/></svg>
+                                <span class="font-semibold">Microprocessors</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -263,237 +354,227 @@
                 <h2 class="text-2xl md:text-3xl font-bold text-white mb-6 border-l-4 border-red-600 pl-4 container mx-auto px-4 md:px-6">Projects</h2>
                 
                 <div class="mt-8">
-                    <h3 class="text-xl font-bold text-gray-200 mb-4 container mx-auto px-4 md:px-6">Data Science & Analytics</h3>
-                    <div class="show-carousel pl-4 md:pl-6">
-                        <a href="https://github.com/Riyanka2003/Crop-Disease-Detection" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/Hydroponic%2BRomaine%2B-%2BVertical%2BGreenhouse%2B-%2BEden%2BGreen%2BTechnology%2Bcopy.webp')">
-                            <div class="show-card-overlay"></div>
-                            <div class="show-card-info">
-                                <div class="tech-stack">
-                                    <span class="tech-tag">TensorFlow</span>
-                                    <span class="tech-tag">Flask</span>
+                    <h3 class="text-xl font-bold text-gray-200 mb-4 container mx-auto px-4 md:px-6">Data Analytics Projects</h3>
+                    <div class="carousel-wrapper">
+                        <button type="button" class="carousel-arrow carousel-arrow-left is-hidden" aria-label="Scroll left">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <div class="show-carousel px-4 md:px-6">
+                            <button id="stock-warehouse-card-btn" type="button" class="show-card text-left cursor-pointer" style="background-image: url('https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?q=80&w=2070&auto=format&fit=crop')">
+                                <div class="show-card-overlay"></div>
+                                <div class="show-card-info">
+                                    <div class="tech-stack">
+                                        <span class="tech-tag">Python</span>
+                                        <span class="tech-tag">MySQL</span>
+                                        <span class="tech-tag">Power BI</span>
+                                    </div>
+                                    <h3 class="font-bold text-lg">Stock Market Data Warehousing</h3>
+                                    <p class="text-xs text-gray-400 mt-1">Automated ETL, Star Schema &amp; Power BI analytics.</p>
                                 </div>
-                                <h3 class="font-bold text-lg">Crop Disease Detection</h3>
-                                <p class="text-xs text-gray-400 mt-1">AI-powered diagnostic tool for farmers.</p>
-                            </div>
-                        </a>
-                        <a href="https://github.com/Riyanka2003/Customer-Segmentation" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop')">
-                            <div class="show-card-overlay"></div>
-                             <div class="show-card-info">
-                                <div class="tech-stack">
-                                    <span class="tech-tag">Python</span>
-                                    <span class="tech-tag">Streamlit</span>
+                            </button>
+                            <button id="fraud-detection-card-btn" type="button" class="show-card text-left cursor-pointer" style="background-image: url('https://images.unsplash.com/photo-1563013544-824ae1b704d3?q=80&w=2070&auto=format&fit=crop')">
+                                <div class="show-card-overlay"></div>
+                                <div class="show-card-info">
+                                    <div class="tech-stack">
+                                        <span class="tech-tag">Python</span>
+                                        <span class="tech-tag">MySQL</span>
+                                        <span class="tech-tag">SQL Views</span>
+                                    </div>
+                                    <h3 class="font-bold text-base leading-snug">Credit Card Fraud Detection and Risk Monitoring System</h3>
+                                    <p class="text-xs text-gray-400 mt-1">Forensic SQL anomaly detection across 5,000 transactions.</p>
                                 </div>
-                                <h3 class="font-bold text-lg">Customer Segmentation</h3>
-                                <p class="text-xs text-gray-400 mt-1">Real-time clustering for marketing strategies.</p>
-                            </div>
-                        </a>
-                        <a href="https://github.com/Riyanka2003/Payment-Gateway-Dashboard" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/the-top-10-most-popular-online-payment-solutions-5e9978d564973.webp')">
-                             <div class="show-card-overlay"></div>
-                             <div class="show-card-info">
-                                <div class="tech-stack">
-                                    <span class="tech-tag">Power BI</span>
-                                    <span class="tech-tag">Excel</span>
+                            </button>
+                            <button id="smart-grid-card-btn" type="button" class="show-card text-left cursor-pointer" style="background-image: url('https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?q=80&w=2070&auto=format&fit=crop')">
+                                <div class="show-card-overlay"></div>
+                                <div class="show-card-info">
+                                    <div class="tech-stack">
+                                        <span class="tech-tag">Python</span>
+                                        <span class="tech-tag">LSTM</span>
+                                        <span class="tech-tag">Time-Series</span>
+                                    </div>
+                                    <h3 class="font-bold text-lg">Smart Grid Energy Forecasting</h3>
+                                    <p class="text-xs text-gray-400 mt-1">24-hour demand forecasting using sliding windows &amp; LSTM networks.</p>
                                 </div>
-                                <h3 class="font-bold text-lg">Payment Gateway Dashboard</h3>
-                                <p class="text-xs text-gray-400 mt-1">Simulated KPI dashboards to benchmark vendors.</p>
-                            </div>
-                        </a>
-                        <a href="https://github.com/Riyanka2003/CLV_Prediction_Model" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1563986768609-322da13575f3?q=80&w=2070&auto=format&fit=crop')">
-                            <div class="show-card-overlay"></div>
-                             <div class="show-card-info">
-                                <div class="tech-stack">
-                                    <span class="tech-tag">Python</span>
-                                    <span class="tech-tag">Pandas</span>
-                                </div>
-                                <h3 class="font-bold text-lg">CLV Prediction Model</h3>
-                                <p class="text-xs text-gray-400 mt-1">Model for predicting Customer Lifetime Value.</p>
-                            </div>
-                        </a>
-                        <a href="https://github.com/Riyanka2003/House-Price-Prediction" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/istockphoto-1391413216-612x612.jpg')">
-                            <div class="show-card-overlay"></div>
-                             <div class="show-card-info">
-                                <div class="tech-stack">
-                                    <span class="tech-tag">Python</span>
-                                    <span class="tech-tag">Scikit-learn</span>
-                                </div>
-                                <h3 class="font-bold text-lg">House Price Prediction</h3>
-                                <p class="text-xs text-gray-400 mt-1">Regression model for real estate pricing.</p>
-                            </div>
-                        </a>
+                            </button>
+                        </div>
+                        <button type="button" class="carousel-arrow carousel-arrow-right is-hidden" aria-label="Scroll right">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
                     </div>
                 </div>
 
                 <div class="mt-8">
-                    <h3 class="text-xl font-bold text-gray-200 mb-4 container mx-auto px-4 md:px-6">Web Development</h3>
-                    <div class="show-carousel pl-4 md:pl-6">
-                         <a href="https://github.com/Riyanka2003/Tic-tac-toe_using_js" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/unnamed.png')">
-                            <div class="show-card-overlay"></div>
-                            <div class="show-card-info">
-                                <div class="tech-stack">
-                                    <span class="tech-tag">JavaScript</span>
-                                    <span class="tech-tag">HTML</span>
-                                    <span class="tech-tag">CSS</span>
+                    <h3 class="text-xl font-bold text-gray-200 mb-4 container mx-auto px-4 md:px-6">System & Hardware</h3>
+                    <div class="carousel-wrapper">
+                        <button type="button" class="carousel-arrow carousel-arrow-left is-hidden" aria-label="Scroll left">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <div class="show-carousel px-4 md:px-6">
+                            <button id="predictive-energy-card-btn" type="button" class="show-card text-left cursor-pointer" style="background-image: url('https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=2070&auto=format&fit=crop')">
+                                 <div class="show-card-overlay"></div>
+                                 <div class="show-card-info">
+                                    <div class="tech-stack">
+                                        <span class="tech-tag">ESP32</span>
+                                        <span class="tech-tag">XGBoost</span>
+                                        <span class="tech-tag">IoT</span>
+                                    </div>
+                                    <h3 class="font-bold text-base leading-snug">Integrated Energy Monitoring and Analysis System</h3>
+                                    <p class="text-xs text-gray-400 mt-1">IoT load sensing &amp; XGBoost forecasting.</p>
                                 </div>
-                                <h3 class="font-bold text-lg">Tic-Tac-Toe Game</h3>
-                                <p class="text-xs text-gray-400 mt-1">Classic game built with vanilla JS.</p>
-                            </div>
-                        </a>
-                         <a href="https://github.com/Riyanka2003/Calculator_using_js" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/Apple-Calculator-history.jpg')">
-                            <div class="show-card-overlay"></div>
-                            <div class="show-card-info">
-                                 <div class="tech-stack">
-                                    <span class="tech-tag">JavaScript</span>
-                                    <span class="tech-tag">HTML</span>
+                            </button>
+                            <button id="cable-cutter-card-btn" type="button" class="show-card text-left cursor-pointer" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/cord-cutting-hype-100648271-orig-1.webp')">
+                                 <div class="show-card-overlay"></div>
+                                 <div class="show-card-info">
+                                    <div class="tech-stack">
+                                        <span class="tech-tag">Arduino</span>
+                                        <span class="tech-tag">C++</span>
+                                    </div>
+                                    <h3 class="font-bold text-lg">Cable Cutting Simulation</h3>
+                                    <p class="text-xs text-gray-400 mt-1">Arduino-controlled high-precision cutter.</p>
                                 </div>
-                                <h3 class="font-bold text-lg">JS Calculator</h3>
-                                <p class="text-xs text-gray-400 mt-1">A functional calculator built with vanilla JS.</p>
-                            </div>
-                        </a>
-                        <a href="https://github.com/Riyanka2003/Sodacan" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/2687efab02013caa20b49f539169e06c.jpg')">
-                            <div class="show-card-overlay"></div>
-                            <div class="show-card-info">
-                                <div class="tech-stack">
-                                    <span class="tech-tag">Three.js</span>
+                            </button>
+                            <button id="solar-monitor-card-btn" type="button" class="show-card text-left cursor-pointer" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/1000504445.jpg')">
+                                 <div class="show-card-overlay"></div>
+                                 <div class="show-card-info">
+                                    <div class="tech-stack">
+                                        <span class="tech-tag">Arduino</span>
+                                        <span class="tech-tag">Matlab</span>
+                                    </div>
+                                    <h3 class="font-bold text-lg">Solar Parameter Monitoring</h3>
+                                    <p class="text-xs text-gray-400 mt-1">Arduino device to monitor real-time solar data.</p>
                                 </div>
-                                <h3 class="font-bold text-lg">3D Sodacan Animation</h3>
-                                <p class="text-xs text-gray-400 mt-1">A 3D soda can rendered and animated.</p>
-                            </div>
-                        </a>
-                        <a href="https://github.com/Riyanka2003/Dragonball_onlycss" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/anime-cool-pictures-1920-x-1363-chlkdpsl4evzau0w.jpg')">
-                            <div class="show-card-overlay"></div>
-                            <div class="show-card-info">
-                                <div class="tech-stack">
-                                    <span class="tech-tag">HTML</span>
-                                    <span class="tech-tag">CSS</span>
-                                </div>
-                                <h3 class="font-bold text-lg">Dragonball CSS Art</h3>
-                                <p class="text-xs text-gray-400 mt-1">Character art of Goku made purely with CSS.</p>
-                            </div>
-                        </a>
-                    </div>
-                </div>
-
-                <div class="mt-8">
-                      <h3 class="text-xl font-bold text-gray-200 mb-4 container mx-auto px-4 md:px-6">System & Hardware</h3>
-                    <div class="show-carousel pl-4 md:pl-6">
-                        <a href="https://drive.google.com/drive/folders/1Lvh7FEjAGnzSqhXeb97_4ROeLornEGls?usp=sharing" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/cord-cutting-hype-100648271-orig-1.webp')">
-                             <div class="show-card-overlay"></div>
-                             <div class="show-card-info">
-                                <div class="tech-stack">
-                                    <span class="tech-tag">Arduino</span>
-                                    <span class="tech-tag">C++</span>
-                                </div>
-                                <h3 class="font-bold text-lg">Cable Cutting Simulation</h3>
-                                <p class="text-xs text-gray-400 mt-1">Arduino-controlled high-precision cutter.</p>
-                            </div>
-                        </a>
-                        <a href="https://drive.google.com/drive/folders/1Aso4rwbxyv-6BR51PzbNg5m3y4_Gzqw2?usp=sharing" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/1000504445.jpg')">
-                             <div class="show-card-overlay"></div>
-                             <div class="show-card-info">
-                                <div class="tech-stack">
-                                    <span class="tech-tag">Arduino</span>
-                                    <span class="tech-tag">Matlab</span>
-                                </div>
-                                <h3 class="font-bold text-lg">Solar Parameter Monitoring</h3>
-                                <p class="text-xs text-gray-400 mt-1">Arduino device to monitor real-time solar data.</p>
-                            </div>
-                        </a>
+                            </button>
+                        </div>
+                        <button type="button" class="carousel-arrow carousel-arrow-right is-hidden" aria-label="Scroll right">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
                     </div>
                 </div>
             </section>
 
             <section id="experience">
                 <h2 class="text-2xl md:text-3xl font-bold text-white mb-6 border-l-4 border-red-600 pl-4 container mx-auto px-4 md:px-6">Experience</h2>
-                 <div class="show-carousel pl-4 md:pl-6">
-                    <a href="#" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/istockphoto-537331500-612x612.jpg')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                            <h3 class="font-bold text-lg">Data Science Intern</h3>
-                            <p class="text-xs text-gray-400 mt-1">CodeClause Pvt. Ltd.</p>
-                        </div>
-                    </a>
-                     <a href="https://www.linkedin.com/in/riyanka-bhowmik-04882b216/overlay/experience/2644122560/multiple-media-viewer/?profileId=ACoAADaVbHgBJBXnsTylFt8J1UAnL_uJuY4WeqE&treasuryMediaId=1753346688972" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/WhatsApp%20Image%202025-09-01%20at%2023.21.05_3ca5e65f.jpg')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                            <h3 class="font-bold text-lg">Summer Intern</h3>
-                            <p class="text-xs text-gray-400 mt-1">Airport Authority of India</p>
-                        </div>
-                    </a>
-                     <a href="https://www.linkedin.com/in/riyanka-bhowmik-04882b216/overlay/1747941980667/single-media-viewer/?profileId=ACoAADaVbHgBJBXnsTylFt8J1UAnL_uJuY4WeqE" target="_blank" class="show-card" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/Tripura-OTPC.jpg')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                           <h3 class="font-bold text-lg">Summer Trainee</h3>
-                           <p class="text-xs text-gray-400 mt-1">ONGC Tripura Power Company</p>
-                        </div>
-                    </a>
+                <div class="carousel-wrapper">
+                    <button type="button" class="carousel-arrow carousel-arrow-left is-hidden" aria-label="Scroll left">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <div class="show-carousel px-4 md:px-6">
+                        <button id="hds-card-btn" type="button" class="show-card text-left cursor-pointer" style="background-image: url('https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=2015&auto=format&fit=crop')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                                <h3 class="font-bold text-lg">Process Associate</h3>
+                                <p class="text-xs text-gray-400 mt-1">Han Digital Solution Pvt. Ltd.</p>
+                            </div>
+                        </button>
+                        <button id="codeclause-card-btn" type="button" class="show-card text-left cursor-pointer" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/istockphoto-537331500-612x612.jpg')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                                <h3 class="font-bold text-lg">Data Science Intern</h3>
+                                <p class="text-xs text-gray-400 mt-1">CodeClause Pvt. Ltd.</p>
+                            </div>
+                        </button>
+                         <button id="aai-2025-card-btn" type="button" class="show-card text-left cursor-pointer" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/WhatsApp%20Image%202025-09-01%20at%2023.21.05_3ca5e65f.jpg')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                                <h3 class="font-bold text-lg">Summer Intern</h3>
+                                <p class="text-xs text-gray-400 mt-1">Airport Authority of India</p>
+                            </div>
+                        </button>
+                         <button id="otpc-card-btn" type="button" class="show-card text-left cursor-pointer" style="background-image: url('https://raw.githubusercontent.com/Riyanka2003/Portfolio/main/Tripura-OTPC.jpg')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                               <h3 class="font-bold text-lg">Summer Trainee</h3>
+                               <p class="text-xs text-gray-400 mt-1">ONGC Tripura Power Company</p>
+                            </div>
+                        </button>
+                    </div>
+                    <button type="button" class="carousel-arrow carousel-arrow-right is-hidden" aria-label="Scroll right">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
                 </div>
             </section>
             
             <section id="achievements">
                  <h2 class="text-2xl md:text-3xl font-bold text-white mb-6 border-l-4 border-red-600 pl-4 container mx-auto px-4 md:px-6">Achievements</h2>
-                 <div class="show-carousel pl-4 md:pl-6">
-                    <a href="#" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1556742502-ec7c0e9f34b1?q=80&w=1887&auto=format&fit=crop')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                            <h3 class="font-bold text-lg">Hackathon Finalist</h3>
-                            <p class="text-xs text-gray-400 mt-1">Top 10 at A-1 Fence Launchpad Hackathon.</p>
-                        </div>
-                    </a>
-                     <a href="https://unstop.com/certificate-preview/316e572b-aa45-4898-b8fd-81170bf2e67a" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=2070&auto=format&fit=crop')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                            <h3 class="font-bold text-lg">IIM Bangalore's Impetus</h3>
-                            <p class="text-xs text-gray-400 mt-1">International Business Case Competition.</p>
-                        </div>
-                    </a>
-                     <a href="https://unstop.com/certificate-preview/588202b4-6027-4997-a8e5-05a869d15725?utm_campaign=" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=2070&auto=format&fit=crop')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                           <h3 class="font-bold text-lg">Flipkart Grid 6.0</h3>
-                           <p class="text-xs text-gray-400 mt-1">Engineering Problem Solving Competition.</p>
-                        </div>
-                    </a>
-                     <a href="https://unstop.com/certificate-preview/68ffa96f-610f-4635-8b1a-10d185edf73f?utm_campaign=site-emails&utm_medium=d2c-automated&utm_source=wow-look-at-your-certificate-pixel-wizard" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1587440871875-191322ee64b0?q=80&w=2071&auto=format&fit=crop')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                           <h3 class="font-bold text-lg">Pixel Wizard</h3>
-                           <p class="text-xs text-gray-400 mt-1">Product Design Sprint by Unstop.</p>
-                        </div>
-                    </a>
-                </div>
+                 <div class="carousel-wrapper">
+                    <button type="button" class="carousel-arrow carousel-arrow-left is-hidden" aria-label="Scroll left">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <div class="show-carousel px-4 md:px-6">
+                        <a href="#" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1556742502-ec7c0e9f34b1?q=80&w=1887&auto=format&fit=crop')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                                <h3 class="font-bold text-lg">Hackathon Finalist</h3>
+                                <p class="text-xs text-gray-400 mt-1">Top 10 at A-1 Fence Launchpad Hackathon.</p>
+                            </div>
+                        </a>
+                         <a href="https://unstop.com/certificate-preview/316e572b-aa45-4898-b8fd-81170bf2e67a" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=2070&auto=format&fit=crop')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                                <h3 class="font-bold text-lg">IIM Bangalore's Impetus</h3>
+                                <p class="text-xs text-gray-400 mt-1">International Business Case Competition.</p>
+                            </div>
+                        </a>
+                         <a href="https://unstop.com/certificate-preview/588202b4-6027-4997-a8e5-05a869d15725?utm_campaign=" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=2070&auto=format&fit=crop')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                               <h3 class="font-bold text-lg">Flipkart Grid 6.0</h3>
+                               <p class="text-xs text-gray-400 mt-1">Engineering Problem Solving Competition.</p>
+                            </div>
+                        </a>
+                         <a href="https://unstop.com/certificate-preview/68ffa96f-610f-4635-8b1a-10d185edf73f?utm_campaign=site-emails&utm_medium=d2c-automated&utm_source=wow-look-at-your-certificate-pixel-wizard" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1587440871875-191322ee64b0?q=80&w=2071&auto=format&fit=crop')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                               <h3 class="font-bold text-lg">Pixel Wizard</h3>
+                               <p class="text-xs text-gray-400 mt-1">Product Design Sprint by Unstop.</p>
+                            </div>
+                        </a>
+                    </div>
+                    <button type="button" class="carousel-arrow carousel-arrow-right is-hidden" aria-label="Scroll right">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                 </div>
             </section>
 
             <section id="extracurriculars">
                 <h2 class="text-2xl md:text-3xl font-bold text-white mb-6 border-l-4 border-red-600 pl-4 container mx-auto px-4 md:px-6">Extracurriculars</h2>
-                <div class="show-carousel pl-4 md:pl-6">
-                    <a href="https://www.instagram.com/dzire_nita?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?q=80&w=2070&auto=format&fit=crop')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                           <h3 class="font-bold text-lg">Vice President, Dzire Dance Club</h3>
-                           <p class="text-xs text-gray-400 mt-1">Managed 120+ performers & led 20+ events.</p>
-                        </div>
-                    </a>
-                    <a href="https://www.instagram.com/selestia.nita?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1509631179647-0177331693ae?q=80&w=1888&auto=format&fit=crop')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                           <h3 class="font-bold text-lg">Founder, Selestia Fashion Club</h3>
-                           <p class="text-xs text-gray-400 mt-1">Oversaw creative direction and brand identity.</p>
-                        </div>
-                    </a>
-                    <a href="https://www.instagram.com/malhar_nita?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1511379938547-c1f69419868d?q=80&w=2070&auto=format&fit=crop')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                           <h3 class="font-bold text-lg">Graphics Head, Malhar Music Club</h3>
-                           <p class="text-xs text-gray-400 mt-1">Designed over 100 promotional assets.</p>
-                        </div>
-                    </a>
-                    <a href="https://riyanka2003.github.io/art-portfolio/" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1513364776144-60967b0f800f?q=80&w=2071&auto=format&fit=crop')">
-                        <div class="show-card-overlay"></div>
-                        <div class="show-card-info">
-                           <h3 class="font-bold text-lg">Art - Portfolio</h3>
-                           <p class="text-xs text-gray-400 mt-1">Creative works, sketches & paintings.</p>
-                        </div>
-                    </a>
+                <div class="carousel-wrapper">
+                    <button type="button" class="carousel-arrow carousel-arrow-left is-hidden" aria-label="Scroll left">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <div class="show-carousel px-4 md:px-6">
+                        <a href="https://www.instagram.com/dzire_nita?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?q=80&w=2070&auto=format&fit=crop')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                               <h3 class="font-bold text-lg">Vice President, Dzire Dance Club</h3>
+                               <p class="text-xs text-gray-400 mt-1">Managed 120+ performers & led 20+ events.</p>
+                            </div>
+                        </a>
+                        <a href="https://www.instagram.com/selestia.nita?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1509631179647-0177331693ae?q=80&w=1888&auto=format&fit=crop')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                               <h3 class="font-bold text-lg">Founder, Selestia Fashion Club</h3>
+                               <p class="text-xs text-gray-400 mt-1">Oversaw creative direction and brand identity.</p>
+                            </div>
+                        </a>
+                        <a href="https://www.instagram.com/malhar_nita?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1511379938547-c1f69419868d?q=80&w=2070&auto=format&fit=crop')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                               <h3 class="font-bold text-lg">Graphics Head, Malhar Music Club</h3>
+                               <p class="text-xs text-gray-400 mt-1">Designed over 100 promotional assets.</p>
+                            </div>
+                        </a>
+                        <a href="https://riyanka2003.github.io/art-portfolio/" target="_blank" class="show-card" style="background-image: url('https://images.unsplash.com/photo-1513364776144-60967b0f800f?q=80&w=2071&auto=format&fit=crop')">
+                            <div class="show-card-overlay"></div>
+                            <div class="show-card-info">
+                               <h3 class="font-bold text-lg">Art - Portfolio</h3>
+                               <p class="text-xs text-gray-400 mt-1">Creative works, sketches & paintings.</p>
+                            </div>
+                        </a>
+                    </div>
+                    <button type="button" class="carousel-arrow carousel-arrow-right is-hidden" aria-label="Scroll right">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
                 </div>
             </section>
 
@@ -501,9 +582,9 @@
                 <h2 class="text-2xl md:text-3xl font-bold text-white mb-6 border-l-4 border-red-600 pl-4">Contact Me</h2>
                 <div class="bg-[#181818] p-8 rounded-lg text-center">
                     <p class="text-lg text-gray-300 mb-6">I'm always open to discussing new projects, creative ideas, or opportunities to be part of your vision.</p>
-                    <a href="mailto:riyankabhowmik955@gmail.com" class="inline-block bg-red-600 text-white font-bold px-8 py-3 rounded-md hover:bg-red-700 transition-colors text-lg">
+                    <button id="say-hello-btn" type="button" class="inline-block bg-red-600 text-white font-bold px-8 py-3 rounded-md hover:bg-red-700 transition-colors text-lg cursor-pointer">
                         Say Hello
-                    </a>
+                    </button>
                 </div>
             </section>
         </div>
@@ -527,9 +608,2120 @@
         </div>
     </div>
 
+    <div id="contact-choice-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-md rounded-lg p-8 transform scale-95 text-center border border-white/10">
+            <button id="close-contact-modal-btn" type="button" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">Say Hello</h2>
+            <p class="text-gray-400 text-sm mb-6">Choose how you'd like to connect with me:</p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <a href="https://mail.google.com/mail/?view=cm&fs=1&to=riyankabhowmik955@gmail.com" target="_blank" rel="noopener noreferrer" class="contact-choice-link flex-1 flex items-center justify-center gap-2.5 bg-red-600 text-white font-bold px-6 py-3 rounded-md hover:bg-red-700 transition-colors">
+                    <i data-lucide="mail" class="w-5 h-5 shrink-0"></i>
+                    Gmail
+                </a>
+                <a href="https://www.linkedin.com/in/riyanka-bhowmik-04882b216/" target="_blank" rel="noopener noreferrer" class="contact-choice-link flex-1 flex items-center justify-center gap-2.5 bg-[#0A66C2] text-white font-bold px-6 py-3 rounded-md hover:bg-[#004182] transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 shrink-0" aria-hidden="true">
+                        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+                    </svg>
+                    LinkedIn
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div id="cable-cutter-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-[1120px] max-h-[90vh] overflow-y-auto rounded-[14px] transform scale-95">
+            <button id="close-cable-modal-btn" type="button" aria-label="Close flowchart" class="absolute top-4 right-4 z-10 text-gray-400 hover:text-white bg-black/40 hover:bg-black/70 rounded-full p-1.5 transition-colors">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Precision Cable Cutting System — Why / How / What Flowchart -->
+            <section id="cable-cutter-flow" class="pcc-flow-wrap" aria-label="Precision Cable Cutting System Flowchart">
+              <style>
+                .pcc-flow-wrap {
+                  --bg: #141414;
+                  --card: #1f1f1f;
+                  --card-hover: #262626;
+                  --border: rgba(255, 255, 255, 0.12);
+                  --text: #f5f5f5;
+                  --muted: #b3b3b3;
+                  --accent-why: #e50914;
+                  --accent-how: #38bdf8;
+                  --accent-what: #22c55e;
+                  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                  background: var(--bg);
+                  color: var(--text);
+                  padding: 28px 20px;
+                  border-radius: 14px;
+                  border: 1px solid var(--border);
+                  max-width: 1120px;
+                  margin: 0 auto;
+                }
+
+                .pcc-header {
+                  margin-bottom: 24px;
+                  padding-right: 36px;
+                }
+
+                .pcc-kicker {
+                  font-size: 12px;
+                  letter-spacing: 0.12em;
+                  text-transform: uppercase;
+                  color: var(--accent-why);
+                  font-weight: 700;
+                  margin-bottom: 6px;
+                }
+
+                .pcc-title {
+                  font-size: clamp(20px, 3vw, 28px);
+                  margin: 0 0 6px;
+                  font-weight: 700;
+                }
+
+                .pcc-subtitle {
+                  margin: 0;
+                  color: var(--muted);
+                  font-size: 14px;
+                }
+
+                .pcc-grid {
+                  display: grid;
+                  grid-template-columns: repeat(3, minmax(0, 1fr));
+                  gap: 18px;
+                  position: relative;
+                  align-items: stretch;
+                }
+
+                .pcc-stage {
+                  background: var(--card);
+                  border: 1px solid var(--border);
+                  border-radius: 12px;
+                  padding: 18px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+                }
+
+                .pcc-stage:hover {
+                  transform: translateY(-4px);
+                  background: var(--card-hover);
+                }
+
+                .pcc-stage--why { border-top: 3px solid var(--accent-why); }
+                .pcc-stage--how { border-top: 3px solid var(--accent-how); }
+                .pcc-stage--what { border-top: 3px solid var(--accent-what); }
+
+                .pcc-badge {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  letter-spacing: 0.08em;
+                  text-transform: uppercase;
+                }
+
+                .pcc-stage--why .pcc-badge { color: #ff6b6b; }
+                .pcc-stage--how .pcc-badge { color: var(--accent-how); }
+                .pcc-stage--what .pcc-badge { color: var(--accent-what); }
+
+                .pcc-node {
+                  background: rgba(255, 255, 255, 0.03);
+                  border: 1px solid rgba(255, 255, 255, 0.08);
+                  border-radius: 8px;
+                  padding: 10px 12px;
+                  font-size: 13.5px;
+                  line-height: 1.45;
+                  color: var(--text);
+                }
+
+                .pcc-node strong {
+                  display: block;
+                  font-size: 12px;
+                  color: var(--muted);
+                  margin-bottom: 3px;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
+                }
+
+                .pcc-arrow-down {
+                  text-align: center;
+                  color: var(--muted);
+                  font-size: 13px;
+                  line-height: 1;
+                  user-select: none;
+                }
+
+                .pcc-flow-connector {
+                  display: none;
+                }
+
+                @media (min-width: 860px) {
+                  .pcc-flow-connector {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-top: 18px;
+                  }
+                }
+
+                .pcc-dash {
+                  stroke-dasharray: 6 6;
+                  animation: pccFlowDash 1.4s linear infinite;
+                }
+
+                @keyframes pccFlowDash {
+                  to {
+                    stroke-dashoffset: -12;
+                  }
+                }
+
+                @media (max-width: 859px) {
+                  .pcc-grid {
+                    grid-template-columns: 1fr;
+                  }
+                }
+              </style>
+
+              <div class="pcc-header">
+                <div class="pcc-kicker">Case Study Flow · A-1 Launchpad 2025</div>
+                <h3 class="pcc-title">Precision Cable Cutting System</h3>
+                <p class="pcc-subtitle">Automated 2m–10m cable length control (±5mm accuracy) for 10mm manufacturing cables</p>
+              </div>
+
+              <div class="pcc-grid">
+                <!-- WHY -->
+                <div class="pcc-stage pcc-stage--why">
+                  <div class="pcc-badge">01 · The Why</div>
+                  <div class="pcc-node">
+                    <strong>Bottleneck</strong>
+                    Manual measuring &amp; cutting of 10mm cables across 2m–10m orders is slow and error-prone.
+                  </div>
+                  <div class="pcc-arrow-down">↓</div>
+                  <div class="pcc-node">
+                    <strong>Target Tolerance</strong>
+                    Automate feeding, length tracking, and cutting within <strong>±5mm</strong> with safe operator control.
+                  </div>
+                </div>
+
+                <!-- HOW -->
+                <div class="pcc-stage pcc-stage--how">
+                  <div class="pcc-badge">02 · The How</div>
+                  <div class="pcc-node">
+                    <strong>Input &amp; Display</strong>
+                    Push buttons set target length &amp; start; 16x2 LCD shows live state/length; emergency stop halts motors.
+                  </div>
+                  <div class="pcc-arrow-down">↓</div>
+                  <div class="pcc-node">
+                    <strong>State Machine (Arduino Uno)</strong>
+                    <code>IDLE</code> → <code>FEEDING</code> (DC motor + L293D on 9V rail + encoder pulses) → <code>CUTTING</code> (servo 0°→90°→0°) → <code>IDLE</code>.
+                  </div>
+                  <div class="pcc-arrow-down">↓</div>
+                  <div class="pcc-node">
+                    <strong>Risk &amp; Scale Mitigations</strong>
+                    Grip/anti-slip feed, high-torque motor/actuator upgrade path for 10mm cable, and blade-wear tracking.
+                  </div>
+                </div>
+
+                <!-- WHAT -->
+                <div class="pcc-stage pcc-stage--what">
+                  <div class="pcc-badge">03 · The What</div>
+                  <div class="pcc-node">
+                    <strong>Simulated System &amp; Logic</strong>
+                    Complete circuit, pseudocode/flowchart, and control simulation meeting the ±5mm accuracy spec.
+                  </div>
+                  <div class="pcc-arrow-down">↓</div>
+                  <div class="pcc-node">
+                    <strong>Operational Takeaway</strong>
+                    Repeatable, state-driven workflow with clear failure guardrails for production scaling.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Smooth Animated Horizontal Flow Bar -->
+              <div class="pcc-flow-connector" aria-hidden="true">
+                <svg width="100%" height="36" viewBox="0 0 1000 36" preserveAspectRatio="none">
+                  <line x1="160" y1="18" x2="485" y2="18" stroke="#38bdf8" stroke-width="2.5" class="pcc-dash" />
+                  <polygon points="485,12 498,18 485,24" fill="#38bdf8" />
+                  <line x1="515" y1="18" x2="835" y2="18" stroke="#22c55e" stroke-width="2.5" class="pcc-dash" />
+                  <polygon points="835,12 848,18 835,24" fill="#22c55e" />
+                </svg>
+              </div>
+
+              <div class="mt-5 flex justify-end">
+                <a href="https://drive.google.com/drive/folders/1Lvh7FEjAGnzSqhXeb97_4ROeLornEGls?usp=sharing" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                  View Simulation Files
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="solar-monitor-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-[1120px] max-h-[90vh] overflow-y-auto rounded-[14px] transform scale-95">
+            <button id="close-solar-modal-btn" type="button" aria-label="Close flowchart" class="absolute top-4 right-4 z-10 text-gray-400 hover:text-white bg-black/40 hover:bg-black/70 rounded-full p-1.5 transition-colors">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Solar Parameter Monitoring System — Why / How / What Flowchart -->
+            <section id="solar-monitor-flow" class="spm-flow-wrap" aria-label="Solar Parameter Monitoring System Flowchart">
+              <style>
+                .spm-flow-wrap {
+                  --bg: #141414;
+                  --card: #1f1f1f;
+                  --card-hover: #262626;
+                  --border: rgba(255, 255, 255, 0.12);
+                  --text: #f5f5f5;
+                  --muted: #b3b3b3;
+                  --accent-why: #f59e0b;
+                  --accent-how: #38bdf8;
+                  --accent-what: #22c55e;
+                  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                  background: var(--bg);
+                  color: var(--text);
+                  padding: 28px 20px;
+                  border-radius: 14px;
+                  border: 1px solid var(--border);
+                  max-width: 1120px;
+                  margin: 0 auto;
+                }
+
+                .spm-header {
+                  margin-bottom: 24px;
+                  padding-right: 36px;
+                }
+
+                .spm-kicker {
+                  font-size: 12px;
+                  letter-spacing: 0.12em;
+                  text-transform: uppercase;
+                  color: var(--accent-why);
+                  font-weight: 700;
+                  margin-bottom: 6px;
+                }
+
+                .spm-title {
+                  font-size: clamp(20px, 3vw, 28px);
+                  margin: 0 0 6px;
+                  font-weight: 700;
+                }
+
+                .spm-subtitle {
+                  margin: 0;
+                  color: var(--muted);
+                  font-size: 14px;
+                }
+
+                .spm-grid {
+                  display: grid;
+                  grid-template-columns: repeat(3, minmax(0, 1fr));
+                  gap: 18px;
+                  align-items: stretch;
+                }
+
+                .spm-stage {
+                  background: var(--card);
+                  border: 1px solid var(--border);
+                  border-radius: 12px;
+                  padding: 18px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+                }
+
+                .spm-stage:hover {
+                  transform: translateY(-4px);
+                  background: var(--card-hover);
+                }
+
+                .spm-stage--why { border-top: 3px solid var(--accent-why); }
+                .spm-stage--how { border-top: 3px solid var(--accent-how); }
+                .spm-stage--what { border-top: 3px solid var(--accent-what); }
+
+                .spm-badge {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  letter-spacing: 0.08em;
+                  text-transform: uppercase;
+                }
+
+                .spm-stage--why .spm-badge { color: #fbbf24; }
+                .spm-stage--how .spm-badge { color: var(--accent-how); }
+                .spm-stage--what .spm-badge { color: var(--accent-what); }
+
+                .spm-node {
+                  background: rgba(255, 255, 255, 0.03);
+                  border: 1px solid rgba(255, 255, 255, 0.08);
+                  border-radius: 8px;
+                  padding: 10px 12px;
+                  font-size: 13.5px;
+                  line-height: 1.45;
+                  color: var(--text);
+                }
+
+                .spm-node strong {
+                  display: block;
+                  font-size: 12px;
+                  color: var(--muted);
+                  margin-bottom: 3px;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
+                }
+
+                .spm-arrow-down {
+                  text-align: center;
+                  color: var(--muted);
+                  font-size: 13px;
+                  line-height: 1;
+                  user-select: none;
+                }
+
+                .spm-flow-connector {
+                  display: none;
+                }
+
+                @media (min-width: 860px) {
+                  .spm-flow-connector {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-top: 18px;
+                  }
+                }
+
+                .spm-dash {
+                  stroke-dasharray: 6 6;
+                  animation: spmFlowDash 1.4s linear infinite;
+                }
+
+                @keyframes spmFlowDash {
+                  to {
+                    stroke-dashoffset: -12;
+                  }
+                }
+
+                @media (max-width: 859px) {
+                  .spm-grid {
+                    grid-template-columns: 1fr;
+                  }
+                }
+              </style>
+
+              <div class="spm-header">
+                <div class="spm-kicker">Instrumentation Flow · NIT Agartala</div>
+                <h3 class="spm-title">Solar Parameter Monitoring System</h3>
+                <p class="spm-subtitle">Real-time environmental &amp; current telemetry for solar panel performance and load observation</p>
+              </div>
+
+              <div class="spm-grid">
+                <!-- WHY -->
+                <div class="spm-stage spm-stage--why">
+                  <div class="spm-badge">01 · The Why</div>
+                  <div class="spm-node">
+                    <strong>Blind Spots in Output</strong>
+                    Solar generation fluctuates with weather and load, making efficiency drops hard to catch early.
+                  </div>
+                  <div class="spm-arrow-down">↓</div>
+                  <div class="spm-node">
+                    <strong>Portable Telemetry Need</strong>
+                    Low-cost, standalone tracking helps evaluate solar behavior in small-scale or off-grid setups.
+                  </div>
+                </div>
+
+                <!-- HOW -->
+                <div class="spm-stage spm-stage--how">
+                  <div class="spm-badge">02 · The How</div>
+                  <div class="spm-node">
+                    <strong>Multi-Sensor Sensing</strong>
+                    <strong>DHT11</strong> (temp &amp; humidity), <strong>LDR</strong> (light intensity on <code>A1</code>), and <strong>ACS712</strong> (current on <code>A0</code>) with a DC motor load.
+                  </div>
+                  <div class="spm-arrow-down">↓</div>
+                  <div class="spm-node">
+                    <strong>Arduino UNO R3 Loop</strong>
+                    Powered via 9V battery (<code>VIN</code>); converts analog current signal and polls readings every 2s.
+                  </div>
+                  <div class="spm-arrow-down">↓</div>
+                  <div class="spm-node">
+                    <strong>Live Readout</strong>
+                    Displays temperature, humidity, light, and current on a <strong>16x2 LCD</strong> for side-by-side observation.
+                  </div>
+                </div>
+
+                <!-- WHAT -->
+                <div class="spm-stage spm-stage--what">
+                  <div class="spm-badge">03 · The What</div>
+                  <div class="spm-node">
+                    <strong>Working Hardware &amp; Code</strong>
+                    Assembled breadboard monitor and Arduino sketch streaming live environmental + current metrics.
+                  </div>
+                  <div class="spm-arrow-down">↓</div>
+                  <div class="spm-node">
+                    <strong>Optimization Foundation</strong>
+                    Provides real-time visibility to spot underperformance and guide future logging or load control.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Smooth Animated Horizontal Flow Bar -->
+              <div class="spm-flow-connector" aria-hidden="true">
+                <svg width="100%" height="36" viewBox="0 0 1000 36" preserveAspectRatio="none">
+                  <line x1="160" y1="18" x2="485" y2="18" stroke="#38bdf8" stroke-width="2.5" class="spm-dash" />
+                  <polygon points="485,12 498,18 485,24" fill="#38bdf8" />
+                  <line x1="515" y1="18" x2="835" y2="18" stroke="#22c55e" stroke-width="2.5" class="spm-dash" />
+                  <polygon points="835,12 848,18 835,24" fill="#22c55e" />
+                </svg>
+              </div>
+
+              <div class="mt-5 flex justify-end">
+                <a href="https://drive.google.com/drive/folders/1Aso4rwbxyv-6BR51PzbNg5m3y4_Gzqw2?usp=sharing" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-black text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                  View Project Files
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="predictive-energy-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-[1120px] max-h-[90vh] overflow-y-auto rounded-[14px] transform scale-95">
+            <button id="close-pem-modal-btn" type="button" aria-label="Close flowchart" class="absolute top-4 right-4 z-10 text-gray-400 hover:text-white bg-black/40 hover:bg-black/70 rounded-full p-1.5 transition-colors">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Predictive Energy Management (XGBoost + IoT) — Why / How / What Flowchart -->
+            <section id="predictive-energy-flow" class="pem-flow-wrap" aria-label="Integrated Energy Monitoring and Analysis System Flowchart">
+              <style>
+                .pem-flow-wrap {
+                  --bg: #141414;
+                  --card: #1f1f1f;
+                  --card-hover: #262626;
+                  --border: rgba(255, 255, 255, 0.12);
+                  --text: #f5f5f5;
+                  --muted: #b3b3b3;
+                  --accent-why: #e50914;
+                  --accent-how: #38bdf8;
+                  --accent-what: #22c55e;
+                  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                  background: var(--bg);
+                  color: var(--text);
+                  padding: 28px 20px;
+                  border-radius: 14px;
+                  border: 1px solid var(--border);
+                  max-width: 1120px;
+                  margin: 0 auto;
+                }
+
+                .pem-header {
+                  margin-bottom: 24px;
+                  padding-right: 36px;
+                }
+
+                .pem-kicker {
+                  font-size: 12px;
+                  letter-spacing: 0.12em;
+                  text-transform: uppercase;
+                  color: var(--accent-why);
+                  font-weight: 700;
+                  margin-bottom: 6px;
+                }
+
+                .pem-title {
+                  font-size: clamp(20px, 3vw, 28px);
+                  margin: 0 0 6px;
+                  font-weight: 700;
+                }
+
+                .pem-subtitle {
+                  margin: 0;
+                  color: var(--muted);
+                  font-size: 14px;
+                }
+
+                .pem-grid {
+                  display: grid;
+                  grid-template-columns: repeat(3, minmax(0, 1fr));
+                  gap: 18px;
+                  align-items: stretch;
+                }
+
+                .pem-stage {
+                  background: var(--card);
+                  border: 1px solid var(--border);
+                  border-radius: 12px;
+                  padding: 18px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+                }
+
+                .pem-stage:hover {
+                  transform: translateY(-4px);
+                  background: var(--card-hover);
+                }
+
+                .pem-stage--why { border-top: 3px solid var(--accent-why); }
+                .pem-stage--how { border-top: 3px solid var(--accent-how); }
+                .pem-stage--what { border-top: 3px solid var(--accent-what); }
+
+                .pem-badge {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  letter-spacing: 0.08em;
+                  text-transform: uppercase;
+                }
+
+                .pem-stage--why .pem-badge { color: #ff6b6b; }
+                .pem-stage--how .pem-badge { color: var(--accent-how); }
+                .pem-stage--what .pem-badge { color: var(--accent-what); }
+
+                .pem-node {
+                  background: rgba(255, 255, 255, 0.03);
+                  border: 1px solid rgba(255, 255, 255, 0.08);
+                  border-radius: 8px;
+                  padding: 10px 12px;
+                  font-size: 13.5px;
+                  line-height: 1.45;
+                  color: var(--text);
+                }
+
+                .pem-node strong {
+                  display: block;
+                  font-size: 12px;
+                  color: var(--muted);
+                  margin-bottom: 3px;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
+                }
+
+                .pem-arrow-down {
+                  text-align: center;
+                  color: var(--muted);
+                  font-size: 13px;
+                  line-height: 1;
+                  user-select: none;
+                }
+
+                .pem-flow-connector {
+                  display: none;
+                }
+
+                @media (min-width: 860px) {
+                  .pem-flow-connector {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-top: 18px;
+                  }
+                }
+
+                .pem-dash {
+                  stroke-dasharray: 6 6;
+                  animation: pemFlowDash 1.4s linear infinite;
+                }
+
+                @keyframes pemFlowDash {
+                  to {
+                    stroke-dashoffset: -12;
+                  }
+                }
+
+                @media (max-width: 859px) {
+                  .pem-grid {
+                    grid-template-columns: 1fr;
+                  }
+                }
+              </style>
+
+              <div class="pem-header">
+                <div class="pem-kicker">IoT + ML Analytics Flow · Final Year Project</div>
+                <h3 class="pem-title">Integrated Energy Monitoring and Analysis System</h3>
+                <p class="pem-subtitle">Real-time household load sensing, XGBoost forecasting, and live control analytics</p>
+              </div>
+
+              <div class="pem-grid">
+                <!-- WHY -->
+                <div class="pem-stage pem-stage--why">
+                  <div class="pem-badge">01 · The Why</div>
+                  <div class="pem-node">
+                    <strong>Delayed Billing Visibility</strong>
+                    Post-paid meters hide usage spikes and power-factor shifts until after the billing cycle ends.
+                  </div>
+                  <div class="pem-arrow-down">↓</div>
+                  <div class="pem-node">
+                    <strong>Actionable Forecasting Need</strong>
+                    Consumers need live load tracking, short-term demand forecasts, and safe overload controls.
+                  </div>
+                </div>
+
+                <!-- HOW -->
+                <div class="pem-stage pem-stage--how">
+                  <div class="pem-badge">02 · The How</div>
+                  <div class="pem-node">
+                    <strong>Sensing &amp; Telemetry</strong>
+                    <strong>PZEM-004T v4.0</strong> + <strong>ESP32</strong> (5V buck + fuse/isolation) log V, I, P, kWh, Hz, and PF with OLED &amp; sheet logging.
+                  </div>
+                  <div class="pem-arrow-down">↓</div>
+                  <div class="pem-node">
+                    <strong>Feature Engineering &amp; XGBoost</strong>
+                    Cleaned in Pandas/Scikit-learn; engineered apparent/reactive power &amp; cumulative energy; trained <strong>XGBoost Regressor</strong>.
+                  </div>
+                  <div class="pem-arrow-down">↓</div>
+                  <div class="pem-node">
+                    <strong>Cloud &amp; Smoothing</strong>
+                    Streamed via serial/MQTT to <strong>AWS EC2</strong>; smoothed spikes with rolling average &amp; non-negative power floor.
+                  </div>
+                </div>
+
+                <!-- WHAT -->
+                <div class="pem-stage pem-stage--what">
+                  <div class="pem-badge">03 · The What</div>
+                  <div class="pem-node">
+                    <strong>SmartGrid Digital Twin</strong>
+                    Streamlit suite showing live grid status, next-hour kWh forecast, overload state, and remote cut-off/restore.
+                  </div>
+                  <div class="pem-arrow-down">↓</div>
+                  <div class="pem-node">
+                    <strong>Validated Performance</strong>
+                    Reached <strong>96.62%</strong> live forecasting accuracy with <strong>&lt;2.5s</strong> latency across 17 analytical views.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Smooth Animated Horizontal Flow Bar -->
+              <div class="pem-flow-connector" aria-hidden="true">
+                <svg width="100%" height="36" viewBox="0 0 1000 36" preserveAspectRatio="none">
+                  <line x1="160" y1="18" x2="485" y2="18" stroke="#38bdf8" stroke-width="2.5" class="pem-dash" />
+                  <polygon points="485,12 498,18 485,24" fill="#38bdf8" />
+                  <line x1="515" y1="18" x2="835" y2="18" stroke="#22c55e" stroke-width="2.5" class="pem-dash" />
+                  <polygon points="835,12 848,18 835,24" fill="#22c55e" />
+                </svg>
+              </div>
+
+              <div class="mt-5 flex justify-end">
+                <a href="/assets/aistudio/FINAL_X_92e121ec.pdf" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                  View Project Files
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="aai-2025-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-[960px] max-h-[90vh] overflow-y-auto rounded-[12px] transform scale-95">
+            <button id="close-aai25-modal-btn" type="button" aria-label="Close flowchart" class="absolute top-3.5 right-3.5 z-10 text-gray-400 hover:text-white bg-black/40 hover:bg-black/70 rounded-full p-1.5 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- AAI (MBB Airport) Internship — Compact Saw -> Learned Flowchart -->
+            <section id="aai-saw-learned" class="aai-mini-wrap" aria-label="AAI Internship Saw and Learned Flowchart">
+              <style>
+                .aai-mini-wrap {
+                  --bg: #141414;
+                  --card: #1f1f1f;
+                  --border: rgba(255, 255, 255, 0.12);
+                  --text: #f5f5f5;
+                  --muted: #b3b3b3;
+                  --saw: #38bdf8;
+                  --learned: #22c55e;
+                  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                  background: var(--bg);
+                  color: var(--text);
+                  padding: 20px;
+                  border-radius: 12px;
+                  border: 1px solid var(--border);
+                  max-width: 960px;
+                  margin: 0 auto;
+                }
+
+                .aai-mini-top {
+                  display: flex;
+                  flex-wrap: wrap;
+                  justify-content: space-between;
+                  align-items: baseline;
+                  gap: 8px;
+                  margin-bottom: 16px;
+                  padding-right: 36px;
+                }
+
+                .aai-mini-title {
+                  margin: 0;
+                  font-size: 18px;
+                  font-weight: 700;
+                }
+
+                .aai-mini-meta {
+                  font-size: 12.5px;
+                  color: var(--muted);
+                }
+
+                .aai-mini-flow {
+                  display: grid;
+                  grid-template-columns: 1fr auto 1fr;
+                  gap: 12px;
+                  align-items: center;
+                }
+
+                .aai-mini-box {
+                  background: var(--card);
+                  border: 1px solid var(--border);
+                  border-radius: 10px;
+                  padding: 14px 16px;
+                  height: 100%;
+                  box-sizing: border-box;
+                }
+
+                .aai-mini-box--saw { border-left: 3px solid var(--saw); }
+                .aai-mini-box--learned { border-left: 3px solid var(--learned); }
+
+                .aai-mini-label {
+                  font-size: 11.5px;
+                  font-weight: 700;
+                  letter-spacing: 0.08em;
+                  text-transform: uppercase;
+                  margin-bottom: 8px;
+                }
+
+                .aai-mini-box--saw .aai-mini-label { color: var(--saw); }
+                .aai-mini-box--learned .aai-mini-label { color: var(--learned); }
+
+                .aai-mini-list {
+                  margin: 0;
+                  padding-left: 16px;
+                  font-size: 13px;
+                  line-height: 1.5;
+                  color: var(--text);
+                }
+
+                .aai-mini-list li {
+                  margin-bottom: 5px;
+                }
+
+                .aai-mini-list li:last-child {
+                  margin-bottom: 0;
+                }
+
+                .aai-mini-connector {
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  color: var(--muted);
+                }
+
+                .aai-mini-dash {
+                  stroke-dasharray: 4 4;
+                  animation: aaiMiniMove 1.2s linear infinite;
+                }
+
+                @keyframes aaiMiniMove {
+                  to { stroke-dashoffset: -8; }
+                }
+
+                @media (max-width: 720px) {
+                  .aai-mini-flow {
+                    grid-template-columns: 1fr;
+                  }
+                  .aai-mini-connector {
+                    transform: rotate(90deg);
+                    padding: 2px 0;
+                  }
+                }
+              </style>
+
+              <div class="aai-mini-top">
+                <h4 class="aai-mini-title">Airports Authority of India (MBB Airport)</h4>
+                <span class="aai-mini-meta">Summer Internship · May – Jun 2025</span>
+              </div>
+
+              <div class="aai-mini-flow">
+                <div class="aai-mini-box aai-mini-box--saw">
+                  <div class="aai-mini-label">What I Saw</div>
+                  <ul class="aai-mini-list">
+                    <li>33 kV feeders, transformers, HT/LT panels, protection trips &amp; 750 kVA DGs</li>
+                    <li>300T HVAC chiller plant, WTP/RO/softening units &amp; fire-fighting panels</li>
+                    <li>Runway/taxiway lights, BHS baggage flow &amp; ATC tower operations</li>
+                  </ul>
+                </div>
+
+                <div class="aai-mini-connector" aria-hidden="true">
+                  <svg width="44" height="24" viewBox="0 0 44 24">
+                    <line x1="2" y1="12" x2="32" y2="12" stroke="#9ca3af" stroke-width="2" class="aai-mini-dash" />
+                    <polygon points="32,7 42,12 32,17" fill="#22c55e" />
+                  </svg>
+                </div>
+
+                <div class="aai-mini-box aai-mini-box--learned">
+                  <div class="aai-mini-label">What I Learned</div>
+                  <ul class="aai-mini-list">
+                    <li>How standby power, fault trips &amp; load balancing prevent downtime</li>
+                    <li>How core utilities, safety checks &amp; ground workflows coordinate at scale</li>
+                    <li>How structured SOPs &amp; redundancy keep high-uptime operations steady</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="mt-4 flex justify-end">
+                <a href="https://www.linkedin.com/in/riyanka-bhowmik-04882b216/overlay/experience/2644122560/multiple-media-viewer/?profileId=ACoAADaVbHgBJBXnsTylFt8J1UAnL_uJuY4WeqE&treasuryMediaId=1753346688972" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                  View Certificate
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="otpc-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-[960px] max-h-[90vh] overflow-y-auto rounded-[12px] transform scale-95">
+            <button id="close-otpc-modal-btn" type="button" aria-label="Close flowchart" class="absolute top-3.5 right-3.5 z-10 text-gray-400 hover:text-white bg-black/40 hover:bg-black/70 rounded-full p-1.5 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- OTPC (Palatana Power Project) Training — Compact Saw -> Learned Flowchart -->
+            <section id="otpc-saw-learned" class="otpc-mini-wrap" aria-label="OTPC Industrial Training Saw and Learned Flowchart">
+              <style>
+                .otpc-mini-wrap {
+                  --bg: #141414;
+                  --card: #1f1f1f;
+                  --border: rgba(255, 255, 255, 0.12);
+                  --text: #f5f5f5;
+                  --muted: #b3b3b3;
+                  --saw: #38bdf8;
+                  --learned: #22c55e;
+                  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                  background: var(--bg);
+                  color: var(--text);
+                  padding: 20px;
+                  border-radius: 12px;
+                  border: 1px solid var(--border);
+                  max-width: 960px;
+                  margin: 0 auto;
+                }
+
+                .otpc-mini-top {
+                  display: flex;
+                  flex-wrap: wrap;
+                  justify-content: space-between;
+                  align-items: baseline;
+                  gap: 8px;
+                  margin-bottom: 16px;
+                  padding-right: 36px;
+                }
+
+                .otpc-mini-title {
+                  margin: 0;
+                  font-size: 18px;
+                  font-weight: 700;
+                }
+
+                .otpc-mini-meta {
+                  font-size: 12.5px;
+                  color: var(--muted);
+                }
+
+                .otpc-mini-flow {
+                  display: grid;
+                  grid-template-columns: 1fr auto 1fr;
+                  gap: 12px;
+                  align-items: center;
+                }
+
+                .otpc-mini-box {
+                  background: var(--card);
+                  border: 1px solid var(--border);
+                  border-radius: 10px;
+                  padding: 14px 16px;
+                  height: 100%;
+                  box-sizing: border-box;
+                }
+
+                .otpc-mini-box--saw { border-left: 3px solid var(--saw); }
+                .otpc-mini-box--learned { border-left: 3px solid var(--learned); }
+
+                .otpc-mini-label {
+                  font-size: 11.5px;
+                  font-weight: 700;
+                  letter-spacing: 0.08em;
+                  text-transform: uppercase;
+                  margin-bottom: 8px;
+                }
+
+                .otpc-mini-box--saw .otpc-mini-label { color: var(--saw); }
+                .otpc-mini-box--learned .otpc-mini-label { color: var(--learned); }
+
+                .otpc-mini-list {
+                  margin: 0;
+                  padding-left: 16px;
+                  font-size: 13px;
+                  line-height: 1.5;
+                  color: var(--text);
+                }
+
+                .otpc-mini-list li {
+                  margin-bottom: 5px;
+                }
+
+                .otpc-mini-list li:last-child {
+                  margin-bottom: 0;
+                }
+
+                .otpc-mini-connector {
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  color: var(--muted);
+                }
+
+                .otpc-mini-dash {
+                  stroke-dasharray: 4 4;
+                  animation: otpcMiniMove 1.2s linear infinite;
+                }
+
+                @keyframes otpcMiniMove {
+                  to { stroke-dashoffset: -8; }
+                }
+
+                @media (max-width: 720px) {
+                  .otpc-mini-flow {
+                    grid-template-columns: 1fr;
+                  }
+                  .otpc-mini-connector {
+                    transform: rotate(90deg);
+                    padding: 2px 0;
+                  }
+                }
+              </style>
+
+              <div class="otpc-mini-top">
+                <h4 class="otpc-mini-title">ONGC Tripura Power Company Ltd. (OTPC)</h4>
+                <span class="otpc-mini-meta">Industrial Training · June – July 2024</span>
+              </div>
+
+              <div class="otpc-mini-flow">
+                <div class="otpc-mini-box otpc-mini-box--saw">
+                  <div class="otpc-mini-label">What I Saw</div>
+                  <ul class="otpc-mini-list">
+                    <li>2 × 363.3 MW Gas &amp; Steam Turbines, HRSG heat recovery &amp; 132/400 kV switchyards</li>
+                    <li>Substation switchgear, protective relays, RTUs, fault recorders &amp; AVR excitation units</li>
+                    <li>HV transformer &amp; 4000 kW HT motor specs, plus opened machinery during plant shutdown</li>
+                  </ul>
+                </div>
+
+                <div class="otpc-mini-connector" aria-hidden="true">
+                  <svg width="44" height="24" viewBox="0 0 44 24">
+                    <line x1="2" y1="12" x2="32" y2="12" stroke="#9ca3af" stroke-width="2" class="otpc-mini-dash" />
+                    <polygon points="32,7 42,12 32,17" fill="#22c55e" />
+                  </svg>
+                </div>
+
+                <div class="otpc-mini-box otpc-mini-box--learned">
+                  <div class="otpc-mini-label">What I Learned</div>
+                  <ul class="otpc-mini-list">
+                    <li>How combined-cycle generation boosts efficiency (&gt;50%) &amp; feeds regional power grids</li>
+                    <li>How excitation control, relays &amp; RTU telemetry stabilize voltage and isolate faults</li>
+                    <li>How asset ratings &amp; shutdown inspections guide preventive maintenance and uptime</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="mt-4 flex justify-end">
+                <a href="https://www.linkedin.com/in/riyanka-bhowmik-04882b216/overlay/1747941980667/single-media-viewer/?profileId=ACoAADaVbHgBJBXnsTylFt8J1UAnL_uJuY4WeqE" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                  View Certificate
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="codeclause-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-[1120px] max-h-[90vh] overflow-y-auto rounded-[14px] transform scale-95">
+            <button id="close-codeclause-modal-btn" type="button" aria-label="Close flowchart" class="absolute top-4 right-4 z-10 text-gray-400 hover:text-white bg-black/40 hover:bg-black/70 rounded-full p-1.5 transition-colors">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Crop Disease Detection (CodeClause Data Science Internship) — Why / How / What Flowchart -->
+            <section id="crop-disease-flow" class="cdd-flow-wrap" aria-label="Crop Disease Detection Project Flowchart">
+              <style>
+                .cdd-flow-wrap {
+                  --bg: #141414;
+                  --card: #1f1f1f;
+                  --card-hover: #262626;
+                  --border: rgba(255, 255, 255, 0.12);
+                  --text: #f5f5f5;
+                  --muted: #b3b3b3;
+                  --accent-why: #e50914;
+                  --accent-how: #38bdf8;
+                  --accent-what: #22c55e;
+                  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                  background: var(--bg);
+                  color: var(--text);
+                  padding: 28px 20px;
+                  border-radius: 14px;
+                  border: 1px solid var(--border);
+                  max-width: 1120px;
+                  margin: 0 auto;
+                }
+
+                .cdd-header {
+                  margin-bottom: 24px;
+                  padding-right: 36px;
+                }
+
+                .cdd-kicker {
+                  font-size: 12px;
+                  letter-spacing: 0.12em;
+                  text-transform: uppercase;
+                  color: var(--accent-why);
+                  font-weight: 700;
+                  margin-bottom: 6px;
+                }
+
+                .cdd-title {
+                  font-size: clamp(20px, 3vw, 28px);
+                  margin: 0 0 6px;
+                  font-weight: 700;
+                }
+
+                .cdd-subtitle {
+                  margin: 0;
+                  color: var(--muted);
+                  font-size: 14px;
+                }
+
+                .cdd-grid {
+                  display: grid;
+                  grid-template-columns: repeat(3, minmax(0, 1fr));
+                  gap: 18px;
+                  align-items: stretch;
+                }
+
+                .cdd-stage {
+                  background: var(--card);
+                  border: 1px solid var(--border);
+                  border-radius: 12px;
+                  padding: 18px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+                }
+
+                .cdd-stage:hover {
+                  transform: translateY(-4px);
+                  background: var(--card-hover);
+                }
+
+                .cdd-stage--why { border-top: 3px solid var(--accent-why); }
+                .cdd-stage--how { border-top: 3px solid var(--accent-how); }
+                .cdd-stage--what { border-top: 3px solid var(--accent-what); }
+
+                .cdd-badge {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  letter-spacing: 0.08em;
+                  text-transform: uppercase;
+                }
+
+                .cdd-stage--why .cdd-badge { color: #ff6b6b; }
+                .cdd-stage--how .cdd-badge { color: var(--accent-how); }
+                .cdd-stage--what .cdd-badge { color: var(--accent-what); }
+
+                .cdd-node {
+                  background: rgba(255, 255, 255, 0.03);
+                  border: 1px solid rgba(255, 255, 255, 0.08);
+                  border-radius: 8px;
+                  padding: 10px 12px;
+                  font-size: 13.5px;
+                  line-height: 1.45;
+                  color: var(--text);
+                }
+
+                .cdd-node strong {
+                  display: block;
+                  font-size: 12px;
+                  color: var(--muted);
+                  margin-bottom: 3px;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
+                }
+
+                .cdd-arrow-down {
+                  text-align: center;
+                  color: var(--muted);
+                  font-size: 13px;
+                  line-height: 1;
+                  user-select: none;
+                }
+
+                .cdd-flow-connector {
+                  display: none;
+                }
+
+                @media (min-width: 860px) {
+                  .cdd-flow-connector {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-top: 18px;
+                  }
+                }
+
+                .cdd-dash {
+                  stroke-dasharray: 6 6;
+                  animation: cddFlowDash 1.4s linear infinite;
+                }
+
+                @keyframes cddFlowDash {
+                  to {
+                    stroke-dashoffset: -12;
+                  }
+                }
+
+                @media (max-width: 859px) {
+                  .cdd-grid {
+                    grid-template-columns: 1fr;
+                  }
+                }
+              </style>
+
+              <div class="cdd-header">
+                <div class="cdd-kicker">Data Science Internship · CodeClause · June – July 2025</div>
+                <h3 class="cdd-title">Crop Disease Detection Web App</h3>
+                <p class="cdd-subtitle">CNN-based plant disease classification with Flask, confidence scoring &amp; CSV export</p>
+              </div>
+
+              <div class="cdd-grid">
+                <!-- WHY -->
+                <div class="cdd-stage cdd-stage--why">
+                  <div class="cdd-badge">01 · The Why</div>
+                  <div class="cdd-node">
+                    <strong>Early Detection Gap</strong>
+                    Delayed disease identification risks crop health and yield if accessible diagnostic tools are missing.
+                  </div>
+                  <div class="cdd-arrow-down">↓</div>
+                  <div class="cdd-node">
+                    <strong>Accessible Workflow</strong>
+                    Needed a simple web interface where users can upload crop photos and inspect results quickly.
+                  </div>
+                </div>
+
+                <!-- HOW -->
+                <div class="cdd-stage cdd-stage--how">
+                  <div class="cdd-badge">02 · The How</div>
+                  <div class="cdd-node">
+                    <strong>CNN Training</strong>
+                    Trained a Convolutional Neural Network on the <strong>PlantVillage</strong> dataset to classify crop diseases.
+                  </div>
+                  <div class="cdd-arrow-down">↓</div>
+                  <div class="cdd-node">
+                    <strong>Flask Web Pipeline</strong>
+                    Built a Flask web interface handling image uploads, model inference, and prediction confidence scores.
+                  </div>
+                  <div class="cdd-arrow-down">↓</div>
+                  <div class="cdd-node">
+                    <strong>UX &amp; Data Export</strong>
+                    Added dark mode UI support, prediction history tracking, and one-click <strong>CSV export</strong>.
+                  </div>
+                </div>
+
+                <!-- WHAT -->
+                <div class="cdd-stage cdd-stage--what">
+                  <div class="cdd-badge">03 · The What</div>
+                  <div class="cdd-node">
+                    <strong>Interactive Diagnostic App</strong>
+                    Working Flask + CNN web application surfacing disease predictions and confidence scores.
+                  </div>
+                  <div class="cdd-arrow-down">↓</div>
+                  <div class="cdd-node">
+                    <strong>Actionable &amp; Exportable Logs</strong>
+                    Enables earlier intervention steps and structured CSV records for tracking and review.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Smooth Animated Horizontal Flow Bar -->
+              <div class="cdd-flow-connector" aria-hidden="true">
+                <svg width="100%" height="36" viewBox="0 0 1000 36" preserveAspectRatio="none">
+                  <line x1="160" y1="18" x2="485" y2="18" stroke="#38bdf8" stroke-width="2.5" class="cdd-dash" />
+                  <polygon points="485,12 498,18 485,24" fill="#38bdf8" />
+                  <line x1="515" y1="18" x2="835" y2="18" stroke="#22c55e" stroke-width="2.5" class="cdd-dash" />
+                  <polygon points="835,12 848,18 835,24" fill="#22c55e" />
+                </svg>
+              </div>
+
+              <div class="mt-5 flex justify-end">
+                <a href="https://crop-disease-detection-4-hz6k.onrender.com/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                  View Live Web App
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="hds-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-[960px] max-h-[90vh] overflow-y-auto rounded-[12px] transform scale-95">
+            <button id="close-hds-modal-btn" type="button" aria-label="Close flowchart" class="absolute top-3.5 right-3.5 z-10 text-gray-400 hover:text-white bg-black/40 hover:bg-black/70 rounded-full p-1.5 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Han Digital Solution (Process Associate) — Compact Descriptive Flow -->
+            <section id="hds-process-flow" class="hds-mini-wrap" aria-label="Han Digital Solution Process Associate Flowchart">
+              <style>
+                .hds-mini-wrap {
+                  --bg: #141414;
+                  --card: #1f1f1f;
+                  --border: rgba(255, 255, 255, 0.12);
+                  --text: #f5f5f5;
+                  --muted: #b3b3b3;
+                  --left-accent: #38bdf8;
+                  --right-accent: #22c55e;
+                  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                  background: var(--bg);
+                  color: var(--text);
+                  padding: 20px;
+                  border-radius: 12px;
+                  border: 1px solid var(--border);
+                  max-width: 960px;
+                  margin: 0 auto;
+                }
+
+                .hds-mini-top {
+                  display: flex;
+                  flex-wrap: wrap;
+                  justify-content: space-between;
+                  align-items: baseline;
+                  gap: 8px;
+                  margin-bottom: 16px;
+                  padding-right: 36px;
+                }
+
+                .hds-mini-title {
+                  margin: 0;
+                  font-size: 18px;
+                  font-weight: 700;
+                }
+
+                .hds-mini-meta {
+                  font-size: 12.5px;
+                  color: var(--muted);
+                }
+
+                .hds-mini-flow {
+                  display: grid;
+                  grid-template-columns: 1fr auto 1fr;
+                  gap: 12px;
+                  align-items: center;
+                }
+
+                .hds-mini-box {
+                  background: var(--card);
+                  border: 1px solid var(--border);
+                  border-radius: 10px;
+                  padding: 14px 16px;
+                  height: 100%;
+                  box-sizing: border-box;
+                }
+
+                .hds-mini-box--work { border-left: 3px solid var(--left-accent); }
+                .hds-mini-box--impact { border-left: 3px solid var(--right-accent); }
+
+                .hds-mini-label {
+                  font-size: 11.5px;
+                  font-weight: 700;
+                  letter-spacing: 0.08em;
+                  text-transform: uppercase;
+                  margin-bottom: 8px;
+                }
+
+                .hds-mini-box--work .hds-mini-label { color: var(--left-accent); }
+                .hds-mini-box--impact .hds-mini-label { color: var(--right-accent); }
+
+                .hds-mini-list {
+                  margin: 0;
+                  padding-left: 16px;
+                  font-size: 13px;
+                  line-height: 1.5;
+                  color: var(--text);
+                }
+
+                .hds-mini-list li {
+                  margin-bottom: 5px;
+                }
+
+                .hds-mini-list li:last-child {
+                  margin-bottom: 0;
+                }
+
+                .hds-mini-connector {
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  color: var(--muted);
+                }
+
+                .hds-mini-dash {
+                  stroke-dasharray: 4 4;
+                  animation: hdsMiniMove 1.2s linear infinite;
+                }
+
+                @keyframes hdsMiniMove {
+                  to { stroke-dashoffset: -8; }
+                }
+
+                @media (max-width: 720px) {
+                  .hds-mini-flow {
+                    grid-template-columns: 1fr;
+                  }
+                  .hds-mini-connector {
+                    transform: rotate(90deg);
+                    padding: 2px 0;
+                  }
+                }
+              </style>
+
+              <div class="hds-mini-top">
+                <h4 class="hds-mini-title">Process Associate · Han Digital Solution Pvt. Ltd.</h4>
+                <span class="hds-mini-meta">June 2026 – September 2026 · Remote</span>
+              </div>
+
+              <div class="hds-mini-flow">
+                <div class="hds-mini-box hds-mini-box--work">
+                  <div class="hds-mini-label">What I Handled</div>
+                  <ul class="hds-mini-list">
+                    <li>Audited high-volume operational datasets &amp; taxonomy labels under strict SOPs</li>
+                    <li>Flagged edge cases, structural anomalies &amp; recurring quality gaps in raw data</li>
+                    <li>Standardized review checks before datasets entered downstream execution</li>
+                  </ul>
+                </div>
+
+                <div class="hds-mini-connector" aria-hidden="true">
+                  <svg width="44" height="24" viewBox="0 0 44 24">
+                    <line x1="2" y1="12" x2="32" y2="12" stroke="#9ca3af" stroke-width="2" class="hds-mini-dash" />
+                    <polygon points="32,7 42,12 32,17" fill="#22c55e" />
+                  </svg>
+                </div>
+
+                <div class="hds-mini-box hds-mini-box--impact">
+                  <div class="hds-mini-label">What It Delivered</div>
+                  <ul class="hds-mini-list">
+                    <li>Maintained a <strong>98%+ accuracy standard</strong> across audited operational batches</li>
+                    <li>Caught edge-case errors early to prevent downstream rework</li>
+                    <li>Improved review consistency &amp; reliability across recurring workflows</li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="stock-warehouse-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-[1120px] max-h-[90vh] overflow-y-auto rounded-[14px] transform scale-95">
+            <button id="close-smdw-modal-btn" type="button" aria-label="Close flowchart" class="absolute top-4 right-4 z-10 text-gray-400 hover:text-white bg-black/40 hover:bg-black/70 rounded-full p-1.5 transition-colors">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Automated Stock Market Data Warehouse — Why / How / What Flowchart -->
+            <section id="stock-warehouse-flow" class="smdw-flow-wrap" aria-label="Automated Stock Market Data Warehouse Flowchart">
+              <style>
+                .smdw-flow-wrap {
+                  --bg: #141414;
+                  --card: #1f1f1f;
+                  --card-hover: #262626;
+                  --border: rgba(255, 255, 255, 0.12);
+                  --text: #f5f5f5;
+                  --muted: #b3b3b3;
+                  --accent-why: #e50914;
+                  --accent-how: #38bdf8;
+                  --accent-what: #22c55e;
+                  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                  background: var(--bg);
+                  color: var(--text);
+                  padding: 28px 20px;
+                  border-radius: 14px;
+                  border: 1px solid var(--border);
+                  max-width: 1120px;
+                  margin: 0 auto;
+                }
+
+                .smdw-header {
+                  margin-bottom: 24px;
+                  padding-right: 36px;
+                }
+
+                .smdw-kicker {
+                  font-size: 12px;
+                  letter-spacing: 0.12em;
+                  text-transform: uppercase;
+                  color: var(--accent-why);
+                  font-weight: 700;
+                  margin-bottom: 6px;
+                }
+
+                .smdw-title {
+                  font-size: clamp(20px, 3vw, 28px);
+                  margin: 0 0 6px;
+                  font-weight: 700;
+                }
+
+                .smdw-subtitle {
+                  margin: 0;
+                  color: var(--muted);
+                  font-size: 14px;
+                }
+
+                .smdw-grid {
+                  display: grid;
+                  grid-template-columns: repeat(3, minmax(0, 1fr));
+                  gap: 18px;
+                  align-items: stretch;
+                }
+
+                .smdw-stage {
+                  background: var(--card);
+                  border: 1px solid var(--border);
+                  border-radius: 12px;
+                  padding: 18px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+                }
+
+                .smdw-stage:hover {
+                  transform: translateY(-4px);
+                  background: var(--card-hover);
+                }
+
+                .smdw-stage--why { border-top: 3px solid var(--accent-why); }
+                .smdw-stage--how { border-top: 3px solid var(--accent-how); }
+                .smdw-stage--what { border-top: 3px solid var(--accent-what); }
+
+                .smdw-badge {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  letter-spacing: 0.08em;
+                  text-transform: uppercase;
+                }
+
+                .smdw-stage--why .smdw-badge { color: #ff6b6b; }
+                .smdw-stage--how .smdw-badge { color: var(--accent-how); }
+                .smdw-stage--what .smdw-badge { color: var(--accent-what); }
+
+                .smdw-node {
+                  background: rgba(255, 255, 255, 0.03);
+                  border: 1px solid rgba(255, 255, 255, 0.08);
+                  border-radius: 8px;
+                  padding: 10px 12px;
+                  font-size: 13.5px;
+                  line-height: 1.45;
+                  color: var(--text);
+                }
+
+                .smdw-node strong {
+                  display: block;
+                  font-size: 12px;
+                  color: var(--muted);
+                  margin-bottom: 3px;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
+                }
+
+                .smdw-arrow-down {
+                  text-align: center;
+                  color: var(--muted);
+                  font-size: 13px;
+                  line-height: 1;
+                  user-select: none;
+                }
+
+                .smdw-flow-connector {
+                  display: none;
+                }
+
+                @media (min-width: 860px) {
+                  .smdw-flow-connector {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-top: 18px;
+                  }
+                }
+
+                .smdw-dash {
+                  stroke-dasharray: 6 6;
+                  animation: smdwFlowDash 1.4s linear infinite;
+                }
+
+                @keyframes smdwFlowDash {
+                  to {
+                    stroke-dashoffset: -12;
+                  }
+                }
+
+                @media (max-width: 859px) {
+                  .smdw-grid {
+                    grid-template-columns: 1fr;
+                  }
+                }
+              </style>
+
+              <div class="smdw-header">
+                <div class="smdw-kicker">Data Warehousing &amp; BI Flow · Python + MySQL + Power BI · January 2026</div>
+                <h3 class="smdw-title">Automated Stock Market Data Warehouse</h3>
+                <p class="smdw-subtitle">Automated ETL pipeline, Star Schema modeling &amp; interactive analytics for "Magnificent 7" stocks</p>
+              </div>
+
+              <div class="smdw-grid">
+                <!-- WHY -->
+                <div class="smdw-stage smdw-stage--why">
+                  <div class="smdw-badge">01 · The Why</div>
+                  <div class="smdw-node">
+                    <strong>Ad-Hoc Market Data Friction</strong>
+                    Pulling raw price and volume feeds manually makes multi-stock trend and risk comparisons slow and inconsistent.
+                  </div>
+                  <div class="smdw-arrow-down">↓</div>
+                  <div class="smdw-node">
+                    <strong>Analytics-Ready Structure</strong>
+                    Needed a unified warehouse separating time, ticker attributes, and trading metrics for fast querying.
+                  </div>
+                </div>
+
+                <!-- HOW -->
+                <div class="smdw-stage smdw-stage--how">
+                  <div class="smdw-badge">02 · The How</div>
+                  <div class="smdw-node">
+                    <strong>Automated Python ETL</strong>
+                    Fetched &amp; transformed "Magnificent 7" stock data via <code>yfinance</code> &amp; <code>pandas</code>, loading into <strong>MySQL 8.0</strong>.
+                  </div>
+                  <div class="smdw-arrow-down">↓</div>
+                  <div class="smdw-node">
+                    <strong>Star Schema Design</strong>
+                    Structured <code>Fact_Stock_Prices</code> (Open, Close, Volume) with <code>Dim_Stock_Info</code> and <code>Dim_Date</code>.
+                  </div>
+                  <div class="smdw-arrow-down">↓</div>
+                  <div class="smdw-node">
+                    <strong>Charts &amp; BI Layer</strong>
+                    Generated trend visuals in <code>matplotlib</code> and built an interactive <strong>Power BI</strong> dashboard.
+                  </div>
+                </div>
+
+                <!-- WHAT -->
+                <div class="smdw-stage smdw-stage--what">
+                  <div class="smdw-badge">03 · The What</div>
+                  <div class="smdw-node">
+                    <strong>Scalable MySQL Warehouse</strong>
+                    Repeatable ETL pipeline and dimensional schema ready for time-sliced and cross-company queries.
+                  </div>
+                  <div class="smdw-arrow-down">↓</div>
+                  <div class="smdw-node">
+                    <strong>Actionable Market Insights</strong>
+                    Power BI views surfacing price trends, volatility/risk, and trading volume at a glance.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Smooth Animated Horizontal Flow Bar -->
+              <div class="smdw-flow-connector" aria-hidden="true">
+                <svg width="100%" height="36" viewBox="0 0 1000 36" preserveAspectRatio="none">
+                  <line x1="160" y1="18" x2="485" y2="18" stroke="#38bdf8" stroke-width="2.5" class="smdw-dash" />
+                  <polygon points="485,12 498,18 485,24" fill="#38bdf8" />
+                  <line x1="515" y1="18" x2="835" y2="18" stroke="#22c55e" stroke-width="2.5" class="smdw-dash" />
+                  <polygon points="835,12 848,18 835,24" fill="#22c55e" />
+                </svg>
+              </div>
+
+              <div class="mt-5 flex justify-end">
+                <a href="https://github.com/Riyanka2003/Stock-Market-Data-Warehouse.git" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                  View on GitHub
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="fraud-detection-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-[1120px] max-h-[90vh] overflow-y-auto rounded-[14px] transform scale-95">
+            <button id="close-ccfd-modal-btn" type="button" aria-label="Close flowchart" class="absolute top-4 right-4 z-10 text-gray-400 hover:text-white bg-black/40 hover:bg-black/70 rounded-full p-1.5 transition-colors">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Credit Card Fraud Detection System — Why / How / What Flowchart -->
+            <section id="fraud-detection-flow" class="ccfd-flow-wrap" aria-label="Credit Card Fraud Detection System Flowchart">
+              <style>
+                .ccfd-flow-wrap {
+                  --bg: #141414;
+                  --card: #1f1f1f;
+                  --card-hover: #262626;
+                  --border: rgba(255, 255, 255, 0.12);
+                  --text: #f5f5f5;
+                  --muted: #b3b3b3;
+                  --accent-why: #e50914;
+                  --accent-how: #38bdf8;
+                  --accent-what: #22c55e;
+                  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                  background: var(--bg);
+                  color: var(--text);
+                  padding: 28px 20px;
+                  border-radius: 14px;
+                  border: 1px solid var(--border);
+                  max-width: 1120px;
+                  margin: 0 auto;
+                }
+
+                .ccfd-header {
+                  margin-bottom: 24px;
+                  padding-right: 36px;
+                }
+
+                .ccfd-kicker {
+                  font-size: 12px;
+                  letter-spacing: 0.12em;
+                  text-transform: uppercase;
+                  color: var(--accent-why);
+                  font-weight: 700;
+                  margin-bottom: 6px;
+                }
+
+                .ccfd-title {
+                  font-size: clamp(20px, 3vw, 28px);
+                  margin: 0 0 6px;
+                  font-weight: 700;
+                }
+
+                .ccfd-subtitle {
+                  margin: 0;
+                  color: var(--muted);
+                  font-size: 14px;
+                }
+
+                .ccfd-grid {
+                  display: grid;
+                  grid-template-columns: repeat(3, minmax(0, 1fr));
+                  gap: 18px;
+                  align-items: stretch;
+                }
+
+                .ccfd-stage {
+                  background: var(--card);
+                  border: 1px solid var(--border);
+                  border-radius: 12px;
+                  padding: 18px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+                }
+
+                .ccfd-stage:hover {
+                  transform: translateY(-4px);
+                  background: var(--card-hover);
+                }
+
+                .ccfd-stage--why { border-top: 3px solid var(--accent-why); }
+                .ccfd-stage--how { border-top: 3px solid var(--accent-how); }
+                .ccfd-stage--what { border-top: 3px solid var(--accent-what); }
+
+                .ccfd-badge {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  letter-spacing: 0.08em;
+                  text-transform: uppercase;
+                }
+
+                .ccfd-stage--why .ccfd-badge { color: #ff6b6b; }
+                .ccfd-stage--how .ccfd-badge { color: var(--accent-how); }
+                .ccfd-stage--what .ccfd-badge { color: var(--accent-what); }
+
+                .ccfd-node {
+                  background: rgba(255, 255, 255, 0.03);
+                  border: 1px solid rgba(255, 255, 255, 0.08);
+                  border-radius: 8px;
+                  padding: 10px 12px;
+                  font-size: 13.5px;
+                  line-height: 1.45;
+                  color: var(--text);
+                }
+
+                .ccfd-node strong {
+                  display: block;
+                  font-size: 12px;
+                  color: var(--muted);
+                  margin-bottom: 3px;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
+                }
+
+                .ccfd-arrow-down {
+                  text-align: center;
+                  color: var(--muted);
+                  font-size: 13px;
+                  line-height: 1;
+                  user-select: none;
+                }
+
+                .ccfd-flow-connector {
+                  display: none;
+                }
+
+                @media (min-width: 860px) {
+                  .ccfd-flow-connector {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-top: 18px;
+                  }
+                }
+
+                .ccfd-dash {
+                  stroke-dasharray: 6 6;
+                  animation: ccfdFlowDash 1.4s linear infinite;
+                }
+
+                @keyframes ccfdFlowDash {
+                  to {
+                    stroke-dashoffset: -12;
+                  }
+                }
+
+                @media (max-width: 859px) {
+                  .ccfd-grid {
+                    grid-template-columns: 1fr;
+                  }
+                }
+              </style>
+
+              <div class="ccfd-header">
+                <div class="ccfd-kicker">Forensic SQL Analytics Flow · Python + MySQL · November 2025</div>
+                <h3 class="ccfd-title">Credit Card Fraud Detection and Risk Monitoring System</h3>
+                <p class="ccfd-subtitle">Transparent rule-based anomaly detection across 5,000 simulated transactions</p>
+              </div>
+
+              <div class="ccfd-grid">
+                <!-- WHY -->
+                <div class="ccfd-stage ccfd-stage--why">
+                  <div class="ccfd-badge">01 · The Why</div>
+                  <div class="ccfd-node">
+                    <strong>Explainability &amp; Trust</strong>
+                    Black-box scoring alone can obscure why an alert fired during fraud audits and investigations.
+                  </div>
+                  <div class="ccfd-arrow-down">↓</div>
+                  <div class="ccfd-node">
+                    <strong>Early Anomaly Signals</strong>
+                    Off-hours high spend and mismatched merchant amounts require clear, repeatable detection rules.
+                  </div>
+                </div>
+
+                <!-- HOW -->
+                <div class="ccfd-stage ccfd-stage--how">
+                  <div class="ccfd-badge">02 · The How</div>
+                  <div class="ccfd-node">
+                    <strong>Synthetic Data Generation</strong>
+                    Created <strong>5,000</strong> realistic transactions in <strong>Python</strong> embedded with hidden fraud patterns.
+                  </div>
+                  <div class="ccfd-arrow-down">↓</div>
+                  <div class="ccfd-node">
+                    <strong>Forensic MySQL Classifier</strong>
+                    Used <code>CASE WHEN</code>, <strong>Window Functions</strong>, and <strong>Views</strong> to score risk transparently.
+                  </div>
+                  <div class="ccfd-arrow-down">↓</div>
+                  <div class="ccfd-node">
+                    <strong>Targeted Scenarios</strong>
+                    Flagged <strong>"Cinderella"</strong> attacks (12 AM–5 AM high value) &amp; contextual mismatches (e.g., $300 gas spend).
+                  </div>
+                </div>
+
+                <!-- WHAT -->
+                <div class="ccfd-stage ccfd-stage--what">
+                  <div class="ccfd-badge">03 · The What</div>
+                  <div class="ccfd-node">
+                    <strong>Automated Risk Views</strong>
+                    Repeatable SQL views classifying safe vs. suspicious transactions with clear rule context.
+                  </div>
+                  <div class="ccfd-arrow-down">↓</div>
+                  <div class="ccfd-node">
+                    <strong>Faster, Auditable Triage</strong>
+                    Simplifies analyst review, threshold tuning, and root-cause checks on suspicious activity.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Smooth Animated Horizontal Flow Bar -->
+              <div class="ccfd-flow-connector" aria-hidden="true">
+                <svg width="100%" height="36" viewBox="0 0 1000 36" preserveAspectRatio="none">
+                  <line x1="160" y1="18" x2="485" y2="18" stroke="#38bdf8" stroke-width="2.5" class="ccfd-dash" />
+                  <polygon points="485,12 498,18 485,24" fill="#38bdf8" />
+                  <line x1="515" y1="18" x2="835" y2="18" stroke="#22c55e" stroke-width="2.5" class="ccfd-dash" />
+                  <polygon points="835,12 848,18 835,24" fill="#22c55e" />
+                </svg>
+              </div>
+
+              <div class="mt-5 flex justify-end">
+                <a href="https://github.com/Riyanka2003/Banking_Fraud_Detection.git" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                  View on GitHub
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </section>
+        </div>
+    </div>
+
+    <div id="smart-grid-modal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 invisible">
+        <div class="modal-content relative w-full max-w-[1120px] max-h-[90vh] overflow-y-auto rounded-[14px] transform scale-95">
+            <button id="close-sgf-modal-btn" type="button" aria-label="Close flowchart" class="absolute top-4 right-4 z-10 text-gray-400 hover:text-white bg-black/40 hover:bg-black/70 rounded-full p-1.5 transition-colors">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Smart Grid Energy Forecasting (LSTM) — Why / How / What Flowchart -->
+            <section id="smart-grid-lstm-flow" class="sgf-flow-wrap" aria-label="Smart Grid Energy Forecasting Flowchart">
+              <style>
+                .sgf-flow-wrap {
+                  --bg: #141414;
+                  --card: #1f1f1f;
+                  --card-hover: #262626;
+                  --border: rgba(255, 255, 255, 0.12);
+                  --text: #f5f5f5;
+                  --muted: #b3b3b3;
+                  --accent-why: #e50914;
+                  --accent-how: #38bdf8;
+                  --accent-what: #22c55e;
+                  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                  background: var(--bg);
+                  color: var(--text);
+                  padding: 28px 20px;
+                  border-radius: 14px;
+                  border: 1px solid var(--border);
+                  max-width: 1120px;
+                  margin: 0 auto;
+                }
+
+                .sgf-header {
+                  margin-bottom: 24px;
+                  padding-right: 36px;
+                }
+
+                .sgf-kicker {
+                  font-size: 12px;
+                  letter-spacing: 0.12em;
+                  text-transform: uppercase;
+                  color: var(--accent-why);
+                  font-weight: 700;
+                  margin-bottom: 6px;
+                }
+
+                .sgf-title {
+                  font-size: clamp(20px, 3vw, 28px);
+                  margin: 0 0 6px;
+                  font-weight: 700;
+                }
+
+                .sgf-subtitle {
+                  margin: 0;
+                  color: var(--muted);
+                  font-size: 14px;
+                }
+
+                .sgf-grid {
+                  display: grid;
+                  grid-template-columns: repeat(3, minmax(0, 1fr));
+                  gap: 18px;
+                  align-items: stretch;
+                }
+
+                .sgf-stage {
+                  background: var(--card);
+                  border: 1px solid var(--border);
+                  border-radius: 12px;
+                  padding: 18px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+                }
+
+                .sgf-stage:hover {
+                  transform: translateY(-4px);
+                  background: var(--card-hover);
+                }
+
+                .sgf-stage--why { border-top: 3px solid var(--accent-why); }
+                .sgf-stage--how { border-top: 3px solid var(--accent-how); }
+                .sgf-stage--what { border-top: 3px solid var(--accent-what); }
+
+                .sgf-badge {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  font-size: 12px;
+                  font-weight: 700;
+                  letter-spacing: 0.08em;
+                  text-transform: uppercase;
+                }
+
+                .sgf-stage--why .sgf-badge { color: #ff6b6b; }
+                .sgf-stage--how .sgf-badge { color: var(--accent-how); }
+                .sgf-stage--what .sgf-badge { color: var(--accent-what); }
+
+                .sgf-node {
+                  background: rgba(255, 255, 255, 0.03);
+                  border: 1px solid rgba(255, 255, 255, 0.08);
+                  border-radius: 8px;
+                  padding: 10px 12px;
+                  font-size: 13.5px;
+                  line-height: 1.45;
+                  color: var(--text);
+                }
+
+                .sgf-node strong {
+                  display: block;
+                  font-size: 12px;
+                  color: var(--muted);
+                  margin-bottom: 3px;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
+                }
+
+                .sgf-arrow-down {
+                  text-align: center;
+                  color: var(--muted);
+                  font-size: 13px;
+                  line-height: 1;
+                  user-select: none;
+                }
+
+                .sgf-flow-connector {
+                  display: none;
+                }
+
+                @media (min-width: 860px) {
+                  .sgf-flow-connector {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-top: 18px;
+                  }
+                }
+
+                .sgf-dash {
+                  stroke-dasharray: 6 6;
+                  animation: sgfFlowDash 1.4s linear infinite;
+                }
+
+                @keyframes sgfFlowDash {
+                  to {
+                    stroke-dashoffset: -12;
+                  }
+                }
+
+                @media (max-width: 859px) {
+                  .sgf-grid {
+                    grid-template-columns: 1fr;
+                  }
+                }
+              </style>
+
+              <div class="sgf-header">
+                <div class="sgf-kicker">Time-Series AI Flow · LSTM &amp; Load Profiling · October 2025</div>
+                <h3 class="sgf-title">Smart Grid Energy Forecasting</h3>
+                <p class="sgf-subtitle">24-hour demand forecasting using sliding windows &amp; LSTM networks for grid stability</p>
+              </div>
+
+              <div class="sgf-grid">
+                <!-- WHY -->
+                <div class="sgf-stage sgf-stage--why">
+                  <div class="sgf-badge">01 · The Why</div>
+                  <div class="sgf-node">
+                    <strong>Renewable Variability</strong>
+                    Solar and wind integration adds fluctuation to grid supply, making accurate demand foresight critical.
+                  </div>
+                  <div class="sgf-arrow-down">↓</div>
+                  <div class="sgf-node">
+                    <strong>Peak &amp; Outage Prevention</strong>
+                    Anticipating morning ramp-ups and evening peaks helps prevent overloads and blackouts.
+                  </div>
+                </div>
+
+                <!-- HOW -->
+                <div class="sgf-stage sgf-stage--how">
+                  <div class="sgf-badge">02 · The How</div>
+                  <div class="sgf-node">
+                    <strong>Load &amp; Window Framing</strong>
+                    Modeled daily/seasonal load profiles using <strong>Sliding Windows</strong> over prior 24-hour demand sequences.
+                  </div>
+                  <div class="sgf-arrow-down">↓</div>
+                  <div class="sgf-node">
+                    <strong>LSTM Sequence Model</strong>
+                    Trained an <strong>LSTM</strong> neural network to capture temporal dependencies and forecast upcoming load.
+                  </div>
+                  <div class="sgf-arrow-down">↓</div>
+                  <div class="sgf-node">
+                    <strong>Forecast Evaluation</strong>
+                    Compared actual vs. predicted demand curves to inspect tracking behavior across load shifts.
+                  </div>
+                </div>
+
+                <!-- WHAT -->
+                <div class="sgf-stage sgf-stage--what">
+                  <div class="sgf-badge">03 · The What</div>
+                  <div class="sgf-node">
+                    <strong>24-Hour Demand Outlook</strong>
+                    Time-series forecasting pipeline projecting next-24-hour power consumption and load curves.
+                  </div>
+                  <div class="sgf-arrow-down">↓</div>
+                  <div class="sgf-node">
+                    <strong>Grid Stability Support</strong>
+                    Gives operators earlier visibility into demand ramps to balance load and reduce grid stress.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Smooth Animated Horizontal Flow Bar -->
+              <div class="sgf-flow-connector" aria-hidden="true">
+                <svg width="100%" height="36" viewBox="0 0 1000 36" preserveAspectRatio="none">
+                  <line x1="160" y1="18" x2="485" y2="18" stroke="#38bdf8" stroke-width="2.5" class="sgf-dash" />
+                  <polygon points="485,12 498,18 485,24" fill="#38bdf8" />
+                  <line x1="515" y1="18" x2="835" y2="18" stroke="#22c55e" stroke-width="2.5" class="sgf-dash" />
+                  <polygon points="835,12 848,18 835,24" fill="#22c55e" />
+                </svg>
+              </div>
+
+              <div class="mt-5 flex justify-end">
+                <a href="https://github.com/Riyanka2003/Smart-Grid-Forecasting.git" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                  View on GitHub
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </section>
+        </div>
+    </div>
+
     <footer class="container mx-auto px-4 md:px-6 py-8 mt-8 border-t border-gray-800">
-        <div class="text-center text-gray-500 text-sm">
+        <div class="text-center text-gray-500 text-sm flex flex-col sm:flex-row items-center justify-center gap-3">
             <p>&copy; 2025 Riyanka Bhowmik. Inspired by Netflix.</p>
+            <button id="replay-intro-btn" type="button" class="text-xs text-gray-400 hover:text-red-500 underline underline-offset-4 transition-colors cursor-pointer">
+                Replay Intro
+            </button>
         </div>
     </footer>
 
@@ -572,11 +2764,757 @@
                 }
             }
 
+            const sayHelloBtn = document.getElementById('say-hello-btn');
+            const contactChoiceModal = document.getElementById('contact-choice-modal');
+            const closeContactModalBtn = document.getElementById('close-contact-modal-btn');
+            const contactModalContent = contactChoiceModal ? contactChoiceModal.querySelector('.modal-content') : null;
+            const contactChoiceLinks = document.querySelectorAll('.contact-choice-link');
+
+            function openContactModal() {
+                if(contactChoiceModal) {
+                    contactChoiceModal.classList.remove('opacity-0', 'invisible');
+                    if(contactModalContent) contactModalContent.classList.remove('scale-95');
+                }
+            }
+            function closeContactModal() {
+                if(contactChoiceModal) {
+                    if(contactModalContent) contactModalContent.classList.add('scale-95');
+                    contactChoiceModal.classList.add('opacity-0');
+                    setTimeout(() => { contactChoiceModal.classList.add('invisible'); }, 300);
+                }
+            }
+
+            const cableCutterCardBtn = document.getElementById('cable-cutter-card-btn');
+            const cableCutterModal = document.getElementById('cable-cutter-modal');
+            const closeCableModalBtn = document.getElementById('close-cable-modal-btn');
+            const cableModalContent = cableCutterModal ? cableCutterModal.querySelector('.modal-content') : null;
+
+            function openCableModal() {
+                if(cableCutterModal) {
+                    cableCutterModal.classList.remove('opacity-0', 'invisible');
+                    if(cableModalContent) cableModalContent.classList.remove('scale-95');
+                }
+            }
+            function closeCableModal() {
+                if(cableCutterModal) {
+                    if(cableModalContent) cableModalContent.classList.add('scale-95');
+                    cableCutterModal.classList.add('opacity-0');
+                    setTimeout(() => { cableCutterModal.classList.add('invisible'); }, 300);
+                }
+            }
+
+            const solarMonitorCardBtn = document.getElementById('solar-monitor-card-btn');
+            const solarMonitorModal = document.getElementById('solar-monitor-modal');
+            const closeSolarModalBtn = document.getElementById('close-solar-modal-btn');
+            const solarModalContent = solarMonitorModal ? solarMonitorModal.querySelector('.modal-content') : null;
+
+            function openSolarModal() {
+                if(solarMonitorModal) {
+                    solarMonitorModal.classList.remove('opacity-0', 'invisible');
+                    if(solarModalContent) solarModalContent.classList.remove('scale-95');
+                }
+            }
+            function closeSolarModal() {
+                if(solarMonitorModal) {
+                    if(solarModalContent) solarModalContent.classList.add('scale-95');
+                    solarMonitorModal.classList.add('opacity-0');
+                    setTimeout(() => { solarMonitorModal.classList.add('invisible'); }, 300);
+                }
+            }
+
+            const predictiveEnergyCardBtn = document.getElementById('predictive-energy-card-btn');
+            const predictiveEnergyModal = document.getElementById('predictive-energy-modal');
+            const closePemModalBtn = document.getElementById('close-pem-modal-btn');
+            const pemModalContent = predictiveEnergyModal ? predictiveEnergyModal.querySelector('.modal-content') : null;
+
+            function openPemModal() {
+                if(predictiveEnergyModal) {
+                    predictiveEnergyModal.classList.remove('opacity-0', 'invisible');
+                    if(pemModalContent) pemModalContent.classList.remove('scale-95');
+                }
+            }
+            function closePemModal() {
+                if(predictiveEnergyModal) {
+                    if(pemModalContent) pemModalContent.classList.add('scale-95');
+                    predictiveEnergyModal.classList.add('opacity-0');
+                    setTimeout(() => { predictiveEnergyModal.classList.add('invisible'); }, 300);
+                }
+            }
+
+            const aai25CardBtn = document.getElementById('aai-2025-card-btn');
+            const aai25Modal = document.getElementById('aai-2025-modal');
+            const closeAai25ModalBtn = document.getElementById('close-aai25-modal-btn');
+            const aai25ModalContent = aai25Modal ? aai25Modal.querySelector('.modal-content') : null;
+
+            function openAai25Modal() {
+                if(aai25Modal) {
+                    aai25Modal.classList.remove('opacity-0', 'invisible');
+                    if(aai25ModalContent) aai25ModalContent.classList.remove('scale-95');
+                }
+            }
+            function closeAai25Modal() {
+                if(aai25Modal) {
+                    if(aai25ModalContent) aai25ModalContent.classList.add('scale-95');
+                    aai25Modal.classList.add('opacity-0');
+                    setTimeout(() => { aai25Modal.classList.add('invisible'); }, 300);
+                }
+            }
+
+            const otpcCardBtn = document.getElementById('otpc-card-btn');
+            const otpcModal = document.getElementById('otpc-modal');
+            const closeOtpcModalBtn = document.getElementById('close-otpc-modal-btn');
+            const otpcModalContent = otpcModal ? otpcModal.querySelector('.modal-content') : null;
+
+            function openOtpcModal() {
+                if(otpcModal) {
+                    otpcModal.classList.remove('opacity-0', 'invisible');
+                    if(otpcModalContent) otpcModalContent.classList.remove('scale-95');
+                }
+            }
+            function closeOtpcModal() {
+                if(otpcModal) {
+                    if(otpcModalContent) otpcModalContent.classList.add('scale-95');
+                    otpcModal.classList.add('opacity-0');
+                    setTimeout(() => { otpcModal.classList.add('invisible'); }, 300);
+                }
+            }
+
+            const codeclauseCardBtn = document.getElementById('codeclause-card-btn');
+            const codeclauseModal = document.getElementById('codeclause-modal');
+            const closeCodeclauseModalBtn = document.getElementById('close-codeclause-modal-btn');
+            const codeclauseModalContent = codeclauseModal ? codeclauseModal.querySelector('.modal-content') : null;
+
+            function openCodeclauseModal() {
+                if(codeclauseModal) {
+                    codeclauseModal.classList.remove('opacity-0', 'invisible');
+                    if(codeclauseModalContent) codeclauseModalContent.classList.remove('scale-95');
+                }
+            }
+            function closeCodeclauseModal() {
+                if(codeclauseModal) {
+                    if(codeclauseModalContent) codeclauseModalContent.classList.add('scale-95');
+                    codeclauseModal.classList.add('opacity-0');
+                    setTimeout(() => { codeclauseModal.classList.add('invisible'); }, 300);
+                }
+            }
+
+            const hdsCardBtn = document.getElementById('hds-card-btn');
+            const hdsModal = document.getElementById('hds-modal');
+            const closeHdsModalBtn = document.getElementById('close-hds-modal-btn');
+            const hdsModalContent = hdsModal ? hdsModal.querySelector('.modal-content') : null;
+
+            function openHdsModal() {
+                if(hdsModal) {
+                    hdsModal.classList.remove('opacity-0', 'invisible');
+                    if(hdsModalContent) hdsModalContent.classList.remove('scale-95');
+                }
+            }
+            function closeHdsModal() {
+                if(hdsModal) {
+                    if(hdsModalContent) hdsModalContent.classList.add('scale-95');
+                    hdsModal.classList.add('opacity-0');
+                    setTimeout(() => { hdsModal.classList.add('invisible'); }, 300);
+                }
+            }
+
+            const stockWarehouseCardBtn = document.getElementById('stock-warehouse-card-btn');
+            const stockWarehouseModal = document.getElementById('stock-warehouse-modal');
+            const closeSmdwModalBtn = document.getElementById('close-smdw-modal-btn');
+            const smdwModalContent = stockWarehouseModal ? stockWarehouseModal.querySelector('.modal-content') : null;
+
+            function openSmdwModal() {
+                if(stockWarehouseModal) {
+                    stockWarehouseModal.classList.remove('opacity-0', 'invisible');
+                    if(smdwModalContent) smdwModalContent.classList.remove('scale-95');
+                }
+            }
+            function closeSmdwModal() {
+                if(stockWarehouseModal) {
+                    if(smdwModalContent) smdwModalContent.classList.add('scale-95');
+                    stockWarehouseModal.classList.add('opacity-0');
+                    setTimeout(() => { stockWarehouseModal.classList.add('invisible'); }, 300);
+                }
+            }
+
+            const fraudDetectionCardBtn = document.getElementById('fraud-detection-card-btn');
+            const fraudDetectionModal = document.getElementById('fraud-detection-modal');
+            const closeCcfdModalBtn = document.getElementById('close-ccfd-modal-btn');
+            const ccfdModalContent = fraudDetectionModal ? fraudDetectionModal.querySelector('.modal-content') : null;
+
+            function openCcfdModal() {
+                if(fraudDetectionModal) {
+                    fraudDetectionModal.classList.remove('opacity-0', 'invisible');
+                    if(ccfdModalContent) ccfdModalContent.classList.remove('scale-95');
+                }
+            }
+            function closeCcfdModal() {
+                if(fraudDetectionModal) {
+                    if(ccfdModalContent) ccfdModalContent.classList.add('scale-95');
+                    fraudDetectionModal.classList.add('opacity-0');
+                    setTimeout(() => { fraudDetectionModal.classList.add('invisible'); }, 300);
+                }
+            }
+
+            const smartGridCardBtn = document.getElementById('smart-grid-card-btn');
+            const smartGridModal = document.getElementById('smart-grid-modal');
+            const closeSgfModalBtn = document.getElementById('close-sgf-modal-btn');
+            const sgfModalContent = smartGridModal ? smartGridModal.querySelector('.modal-content') : null;
+
+            function openSgfModal() {
+                if(smartGridModal) {
+                    smartGridModal.classList.remove('opacity-0', 'invisible');
+                    if(sgfModalContent) sgfModalContent.classList.remove('scale-95');
+                }
+            }
+            function closeSgfModal() {
+                if(smartGridModal) {
+                    if(sgfModalContent) sgfModalContent.classList.add('scale-95');
+                    smartGridModal.classList.add('opacity-0');
+                    setTimeout(() => { smartGridModal.classList.add('invisible'); }, 300);
+                }
+            }
+
             if(hireMeBtn) hireMeBtn.addEventListener('click', openModal);
             if(mobileHireMeBtn) mobileHireMeBtn.addEventListener('click', openModal);
             if(closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
             if(aboutModal) aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) closeModal(); });
-            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+            if(sayHelloBtn) sayHelloBtn.addEventListener('click', openContactModal);
+            if(closeContactModalBtn) closeContactModalBtn.addEventListener('click', closeContactModal);
+            if(contactChoiceModal) contactChoiceModal.addEventListener('click', (e) => { if (e.target === contactChoiceModal) closeContactModal(); });
+            contactChoiceLinks.forEach((link) => link.addEventListener('click', closeContactModal));
+
+            if(cableCutterCardBtn) cableCutterCardBtn.addEventListener('click', openCableModal);
+            if(closeCableModalBtn) closeCableModalBtn.addEventListener('click', closeCableModal);
+            if(cableCutterModal) cableCutterModal.addEventListener('click', (e) => { if (e.target === cableCutterModal) closeCableModal(); });
+
+            if(solarMonitorCardBtn) solarMonitorCardBtn.addEventListener('click', openSolarModal);
+            if(closeSolarModalBtn) closeSolarModalBtn.addEventListener('click', closeSolarModal);
+            if(solarMonitorModal) solarMonitorModal.addEventListener('click', (e) => { if (e.target === solarMonitorModal) closeSolarModal(); });
+
+            if(predictiveEnergyCardBtn) predictiveEnergyCardBtn.addEventListener('click', openPemModal);
+            if(closePemModalBtn) closePemModalBtn.addEventListener('click', closePemModal);
+            if(predictiveEnergyModal) predictiveEnergyModal.addEventListener('click', (e) => { if (e.target === predictiveEnergyModal) closePemModal(); });
+
+            if(aai25CardBtn) aai25CardBtn.addEventListener('click', openAai25Modal);
+            if(closeAai25ModalBtn) closeAai25ModalBtn.addEventListener('click', closeAai25Modal);
+            if(aai25Modal) aai25Modal.addEventListener('click', (e) => { if (e.target === aai25Modal) closeAai25Modal(); });
+
+            if(otpcCardBtn) otpcCardBtn.addEventListener('click', openOtpcModal);
+            if(closeOtpcModalBtn) closeOtpcModalBtn.addEventListener('click', closeOtpcModal);
+            if(otpcModal) otpcModal.addEventListener('click', (e) => { if (e.target === otpcModal) closeOtpcModal(); });
+
+            if(codeclauseCardBtn) codeclauseCardBtn.addEventListener('click', openCodeclauseModal);
+            if(closeCodeclauseModalBtn) closeCodeclauseModalBtn.addEventListener('click', closeCodeclauseModal);
+            if(codeclauseModal) codeclauseModal.addEventListener('click', (e) => { if (e.target === codeclauseModal) closeCodeclauseModal(); });
+
+            if(hdsCardBtn) hdsCardBtn.addEventListener('click', openHdsModal);
+            if(closeHdsModalBtn) closeHdsModalBtn.addEventListener('click', closeHdsModal);
+            if(hdsModal) hdsModal.addEventListener('click', (e) => { if (e.target === hdsModal) closeHdsModal(); });
+
+            if(stockWarehouseCardBtn) stockWarehouseCardBtn.addEventListener('click', openSmdwModal);
+            if(closeSmdwModalBtn) closeSmdwModalBtn.addEventListener('click', closeSmdwModal);
+            if(stockWarehouseModal) stockWarehouseModal.addEventListener('click', (e) => { if (e.target === stockWarehouseModal) closeSmdwModal(); });
+
+            if(fraudDetectionCardBtn) fraudDetectionCardBtn.addEventListener('click', openCcfdModal);
+            if(closeCcfdModalBtn) closeCcfdModalBtn.addEventListener('click', closeCcfdModal);
+            if(fraudDetectionModal) fraudDetectionModal.addEventListener('click', (e) => { if (e.target === fraudDetectionModal) closeCcfdModal(); });
+
+            if(smartGridCardBtn) smartGridCardBtn.addEventListener('click', openSgfModal);
+            if(closeSgfModalBtn) closeSgfModalBtn.addEventListener('click', closeSgfModal);
+            if(smartGridModal) smartGridModal.addEventListener('click', (e) => { if (e.target === smartGridModal) closeSgfModal(); });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal();
+                    closeContactModal();
+                    closeCableModal();
+                    closeSolarModal();
+                    closePemModal();
+                    closeAai25Modal();
+                    closeOtpcModal();
+                    closeCodeclauseModal();
+                    closeHdsModal();
+                    closeSmdwModal();
+                    closeCcfdModal();
+                    closeSgfModal();
+                }
+            });
+
+            // --- NETFLIX-STYLE HORIZONTAL CAROUSEL ARROWS ---
+            document.querySelectorAll('.carousel-wrapper').forEach((wrapper) => {
+                const carousel = wrapper.querySelector('.show-carousel');
+                const leftBtn = wrapper.querySelector('.carousel-arrow-left');
+                const rightBtn = wrapper.querySelector('.carousel-arrow-right');
+                if (!carousel || !leftBtn || !rightBtn) return;
+
+                const updateArrows = () => {
+                    const maxScrollLeft = carousel.scrollWidth - carousel.clientWidth;
+                    if (maxScrollLeft <= 2) {
+                        leftBtn.classList.add('is-hidden');
+                        rightBtn.classList.add('is-hidden');
+                        return;
+                    }
+                    leftBtn.classList.toggle('is-hidden', carousel.scrollLeft <= 2);
+                    rightBtn.classList.toggle('is-hidden', carousel.scrollLeft >= maxScrollLeft - 2);
+                };
+
+                const scrollByAmount = (direction) => {
+                    const step = Math.max(320, Math.round(carousel.clientWidth * 0.75));
+                    carousel.scrollBy({ left: direction * step, behavior: 'smooth' });
+                };
+
+                leftBtn.addEventListener('click', () => scrollByAmount(-1));
+                rightBtn.addEventListener('click', () => scrollByAmount(1));
+                carousel.addEventListener('scroll', updateArrows, { passive: true });
+                window.addEventListener('resize', updateArrows);
+                updateArrows();
+            });
+
+            // --- NETFLIX "R" CANVAS RIBBON-STRIPE SEGREGATION INTRO ---
+            const introEl = document.getElementById('netflix-intro');
+            const nfCanvas = document.getElementById('nf-canvas');
+            const nfAudio = document.getElementById('nf-tadum-audio');
+            const skipBtn = document.getElementById('nf-skip-btn');
+            const enterBtn = document.getElementById('nf-enter-btn');
+            const replayIntroBtn = document.getElementById('replay-intro-btn');
+
+            let rafId = null;
+            let waitRafId = null;
+            let hideTimer = null;
+            let introStarted = false;
+
+            const LOG_W = 260;
+            const LOG_H = 320;
+            const OFF_SCALE = 3;
+            const R_LEFT = 48;
+            const R_RIGHT = 212;
+            const R_WIDTH = R_RIGHT - R_LEFT;
+            const R_CENTER_X = (R_LEFT + R_RIGHT) / 2;
+
+            function drawRStemPath(ctx) {
+                ctx.beginPath();
+                ctx.moveTo(48, 30);
+                ctx.lineTo(94, 30);
+                ctx.lineTo(94, 286);
+                ctx.quadraticCurveTo(71, 289, 48, 293);
+                ctx.closePath();
+            }
+
+            function drawRLegPath(ctx) {
+                ctx.beginPath();
+                ctx.moveTo(106, 156);
+                ctx.lineTo(154, 156);
+                ctx.lineTo(212, 293);
+                ctx.quadraticCurveTo(186, 289, 160, 287);
+                ctx.closePath();
+            }
+
+            function drawRBowlPath(ctx) {
+                ctx.beginPath();
+                ctx.moveTo(88, 30);
+                ctx.lineTo(136, 30);
+                ctx.bezierCurveTo(194, 30, 210, 62, 210, 102);
+                ctx.bezierCurveTo(210, 142, 194, 174, 136, 174);
+                ctx.lineTo(88, 174);
+                ctx.lineTo(88, 134);
+                ctx.lineTo(132, 134);
+                ctx.bezierCurveTo(158, 134, 166, 120, 166, 102);
+                ctx.bezierCurveTo(166, 84, 158, 70, 132, 70);
+                ctx.lineTo(88, 70);
+                ctx.closePath();
+            }
+
+            function drawFullRClipPath(ctx) {
+                ctx.beginPath();
+                // Stem
+                ctx.moveTo(48, 30);
+                ctx.lineTo(94, 30);
+                ctx.lineTo(94, 286);
+                ctx.quadraticCurveTo(71, 289, 48, 293);
+                ctx.closePath();
+                // Leg
+                ctx.moveTo(106, 156);
+                ctx.lineTo(154, 156);
+                ctx.lineTo(212, 293);
+                ctx.quadraticCurveTo(186, 289, 160, 287);
+                ctx.closePath();
+                // Bowl
+                ctx.moveTo(88, 30);
+                ctx.lineTo(136, 30);
+                ctx.bezierCurveTo(194, 30, 210, 62, 210, 102);
+                ctx.bezierCurveTo(210, 142, 194, 174, 136, 174);
+                ctx.lineTo(88, 174);
+                ctx.lineTo(88, 134);
+                ctx.lineTo(132, 134);
+                ctx.bezierCurveTo(158, 134, 166, 120, 166, 102);
+                ctx.bezierCurveTo(166, 84, 158, 70, 132, 70);
+                ctx.lineTo(88, 70);
+                ctx.closePath();
+            }
+
+            // Build crisp 3D Netflix-shaded red R
+            const solidOff = document.createElement('canvas');
+            solidOff.width = LOG_W * OFF_SCALE;
+            solidOff.height = LOG_H * OFF_SCALE;
+            const sCtx = solidOff.getContext('2d');
+            sCtx.scale(OFF_SCALE, OFF_SCALE);
+
+            // 1) Diagonal leg (under-fold dark shadow at junction)
+            const legGrad = sCtx.createLinearGradient(125, 156, 192, 290);
+            legGrad.addColorStop(0, '#5a0004');
+            legGrad.addColorStop(0.28, '#aa050d');
+            legGrad.addColorStop(1, '#e50914');
+            sCtx.fillStyle = legGrad;
+            drawRLegPath(sCtx);
+            sCtx.fill();
+
+            // 2) Left stem
+            const stemGrad = sCtx.createLinearGradient(48, 30, 94, 290);
+            stemGrad.addColorStop(0, '#f40612');
+            stemGrad.addColorStop(0.6, '#e50914');
+            stemGrad.addColorStop(1, '#a0050d');
+            sCtx.fillStyle = stemGrad;
+            drawRStemPath(sCtx);
+            sCtx.fill();
+
+            // 3) Upper bowl (bright foreground ribbon)
+            const bowlGrad = sCtx.createLinearGradient(88, 30, 210, 174);
+            bowlGrad.addColorStop(0, '#ff1722');
+            bowlGrad.addColorStop(0.55, '#e50914');
+            bowlGrad.addColorStop(1, '#9e040c');
+            sCtx.fillStyle = bowlGrad;
+            drawRBowlPath(sCtx);
+            sCtx.fill();
+
+            // Build R-clipped initial vertical stripe texture + beam descriptors matching reference MP4
+            const stripeOff = document.createElement('canvas');
+            stripeOff.width = LOG_W * OFF_SCALE;
+            stripeOff.height = LOG_H * OFF_SCALE;
+            const stCtx = stripeOff.getContext('2d');
+            stCtx.scale(OFF_SCALE, OFF_SCALE);
+
+            // Exact reference palette: deep crimson, Netflix red, warm coral-orange, bright cream-white highlights, magenta accent
+            const beamColors = [
+                { core: '#fff2de', edge: '#e50914' },
+                { core: '#ff3026', edge: '#990008' },
+                { core: '#e50914', edge: '#520004' },
+                { core: '#ff7b47', edge: '#e50914' },
+                { core: '#fff5e6', edge: '#ff3b30' },
+                { core: '#e50914', edge: '#7a0006' },
+                { core: '#ff2b6d', edge: '#a30028' },
+                { core: '#ffd4a3', edge: '#e50914' },
+                { core: '#e50914', edge: '#4a0003' },
+                { core: '#ff5238', edge: '#b20710' }
+            ];
+
+            const BEAM_COUNT = 34;
+            const beams = [];
+            const stepX = R_WIDTH / BEAM_COUNT;
+
+            stCtx.save();
+            drawFullRClipPath(stCtx);
+            stCtx.clip();
+            for (let i = 0; i < BEAM_COUNT; i++) {
+                const bx = R_LEFT + i * stepX;
+                const widthFactor = 0.65 + ((i * 13) % 10) * 0.11;
+                const bw = stepX * widthFactor;
+                const pal = beamColors[(i * 3 + (i % 5)) % beamColors.length];
+
+                const grad = stCtx.createLinearGradient(bx, 0, bx + bw, 0);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(0.22, pal.edge);
+                grad.addColorStop(0.5, pal.core);
+                grad.addColorStop(0.78, pal.edge);
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+                stCtx.fillStyle = grad;
+                stCtx.fillRect(bx, 25, bw, 275);
+
+                const centerRel = (bx + bw * 0.5) - R_CENTER_X;
+                const norm = centerRel / (R_WIDTH * 0.5);
+                beams.push({
+                    centerRel,
+                    bw,
+                    norm,
+                    core: pal.core,
+                    edge: pal.edge,
+                    // Subtle staggered outward acceleration & width bloom matching MP4 00:02->00:03
+                    speedMult: 1 + (Math.abs(norm) * 0.55) + ((i % 4) * 0.14),
+                    isDarkGap: i % 6 === 2
+                });
+            }
+            stCtx.restore();
+
+            function smoothstep(edge0, edge1, x) {
+                const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+                return t * t * (3 - 2 * t);
+            }
+
+            function easeInOutCubic(x) {
+                return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+            }
+
+            function resizeCanvas() {
+                if (!nfCanvas) return { w: 0, h: 0, dpr: 1 };
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                if (nfCanvas.width !== Math.round(w * dpr) || nfCanvas.height !== Math.round(h * dpr)) {
+                    nfCanvas.width = Math.round(w * dpr);
+                    nfCanvas.height = Math.round(h * dpr);
+                }
+                return { w, h, dpr };
+            }
+
+            function drawHaloGlow(ctx, cx, cy, radius, alpha) {
+                if (alpha <= 0.01) return;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = alpha;
+                const halo = ctx.createRadialGradient(cx, cy, radius * 0.18, cx, cy, radius);
+                halo.addColorStop(0, 'rgba(229, 9, 20, 0.24)');
+                halo.addColorStop(0.45, 'rgba(185, 9, 20, 0.12)');
+                halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = halo;
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            function renderWaitingFrame(ts) {
+                if (introStarted || !nfCanvas || !introEl || introEl.classList.contains('is-hidden')) return;
+                const { w, h, dpr } = resizeCanvas();
+                const ctx = nfCanvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, w, h);
+
+                const pulse = 1 + Math.sin((ts || 0) * 0.0026) * 0.018;
+                const baseScale = (Math.min(w, h) * 0.34) / LOG_H;
+                const drawScale = baseScale * pulse;
+                const haloRadius = LOG_H * drawScale * 0.82;
+
+                drawHaloGlow(ctx, w / 2, h / 2, haloRadius, 0.45 + Math.sin((ts || 0) * 0.0026) * 0.08);
+
+                ctx.save();
+                ctx.translate(w / 2, h / 2);
+                ctx.scale(drawScale, drawScale);
+                ctx.shadowColor = 'rgba(229, 9, 20, 0.55)';
+                ctx.shadowBlur = 18;
+                ctx.drawImage(solidOff, -LOG_W / 2, -LOG_H / 2, LOG_W, LOG_H);
+                ctx.restore();
+
+                waitRafId = requestAnimationFrame(renderWaitingFrame);
+            }
+
+            function finishIntro() {
+                if (!introEl) return;
+                cancelAnimationFrame(rafId);
+                cancelAnimationFrame(waitRafId);
+                clearTimeout(hideTimer);
+                if (nfAudio) {
+                    nfAudio.pause();
+                    nfAudio.currentTime = 0;
+                }
+                introEl.classList.add('is-done');
+                document.body.classList.remove('overflow-hidden');
+                window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                if (header) header.classList.remove('bg-[#141414]');
+                hideTimer = setTimeout(() => {
+                    introEl.classList.add('is-hidden');
+                    introEl.style.opacity = '';
+                }, 560);
+            }
+
+            function playVisualSequence() {
+                const DURATION = 3750;
+                const startTime = performance.now();
+
+                function tick(now) {
+                    const elapsed = now - startTime;
+                    const p = Math.min(1, elapsed / DURATION);
+                    const { w, h, dpr } = resizeCanvas();
+                    const ctx = nfCanvas.getContext('2d');
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    ctx.clearRect(0, 0, w, h);
+
+                    // Stage 1 (0..0.28): Smooth gentle zoom into crisp 3D red R with subtle edgy pop
+                    // Stage 2 (0.20..0.52): Stripes ignite inside R & elongate vertically
+                    // Stage 3 (0.38..0.92): Full-height glowing vertical ribbons segregate outward as camera passes through
+                    const baseScale = (Math.min(w, h) * 0.36) / LOG_H;
+                    const zoomFactor = 0.96 + 0.24 * smoothstep(0, 0.32, p) + Math.pow(Math.max(0, (p - 0.18) / 0.82), 2.35) * 6.4;
+                    const zoom = baseScale * zoomFactor;
+
+                    const haloAlpha = smoothstep(0.0, 0.08, p) * (1 - smoothstep(0.22, 0.42, p));
+                    const solidAlpha = (1 - smoothstep(0.22, 0.44, p)) * smoothstep(0.0, 0.06, p);
+                    const clippedStripeAlpha = smoothstep(0.16, 0.32, p) * (1 - smoothstep(0.36, 0.54, p));
+                    const ribbonAlpha = smoothstep(0.28, 0.46, p) * (1 - smoothstep(0.84, 1.0, p));
+                    const segOut = Math.pow(smoothstep(0.30, 0.95, p), 1.35);
+                    const overlayFade = 1 - smoothstep(0.82, 1.0, p);
+
+                    introEl.style.opacity = String(overlayFade);
+
+                    // 0) Subtle tight halo pop behind R
+                    if (haloAlpha > 0.01) {
+                        const haloRadius = LOG_H * zoom * (0.85 + smoothstep(0.0, 0.32, p) * 0.18);
+                        drawHaloGlow(ctx, w / 2, h / 2, haloRadius, haloAlpha * 0.52);
+                    }
+
+                    // 1) Solid 3D red R
+                    if (solidAlpha > 0.01) {
+                        ctx.save();
+                        ctx.translate(w / 2, h / 2);
+                        ctx.scale(zoom, zoom);
+                        ctx.globalAlpha = solidAlpha;
+                        ctx.shadowColor = 'rgba(229, 9, 20, 0.62)';
+                        ctx.shadowBlur = 18;
+                        ctx.drawImage(solidOff, -LOG_W / 2, -LOG_H / 2, LOG_W, LOG_H);
+                        ctx.restore();
+                    }
+
+                    // 2) R-clipped internal stripes igniting inside the letter
+                    if (clippedStripeAlpha > 0.01) {
+                        ctx.save();
+                        ctx.translate(w / 2, h / 2);
+                        ctx.scale(zoom, zoom);
+                        ctx.globalCompositeOperation = 'lighter';
+                        ctx.globalAlpha = clippedStripeAlpha;
+                        ctx.drawImage(stripeOff, -LOG_W / 2, -LOG_H / 2, LOG_W, LOG_H);
+                        ctx.restore();
+                    }
+
+                    // 3) Segregating continuous vertical light-ribbons stretching full height & sweeping outward (matching 00:02->00:03)
+                    if (ribbonAlpha > 0.01) {
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'lighter';
+
+                        const vertGrow = easeInOutCubic(smoothstep(0.24, 0.50, p));
+                        const rScreenH = LOG_H * zoom;
+                        const beamH = rScreenH + (h * 1.25 - rScreenH) * vertGrow;
+                        const beamTop = (h - beamH) * 0.5;
+                        const widthBloom = 1 + segOut * 4.2;
+
+                        for (let i = 0; i < BEAM_COUNT; i++) {
+                            const b = beams[i];
+                            if (b.isDarkGap) continue;
+
+                            const screenX = w * 0.5 + b.centerRel * zoom * (1 + segOut * 2.5 * b.speedMult);
+                            const beamDrawW = Math.max(2, b.bw * zoom * widthBloom * 0.72);
+                            const left = screenX - beamDrawW * 0.5;
+
+                            if (left > w + beamDrawW || left + beamDrawW < -beamDrawW) continue;
+
+                            const g = ctx.createLinearGradient(left, 0, left + beamDrawW, 0);
+                            g.addColorStop(0, 'rgba(0,0,0,0)');
+                            g.addColorStop(0.2, b.edge);
+                            g.addColorStop(0.5, b.core);
+                            g.addColorStop(0.8, b.edge);
+                            g.addColorStop(1, 'rgba(0,0,0,0)');
+
+                            ctx.globalAlpha = ribbonAlpha * (0.74 + 0.26 * (1 - Math.min(1, Math.abs(b.norm))));
+                            ctx.fillStyle = g;
+                            ctx.fillRect(left, beamTop, beamDrawW, beamH);
+                        }
+                        ctx.restore();
+                    }
+
+                    if (p < 1) {
+                        rafId = requestAnimationFrame(tick);
+                    } else {
+                        finishIntro();
+                    }
+                }
+
+                rafId = requestAnimationFrame(tick);
+            }
+
+            function startIntroPlayback(triggerAudio = true) {
+                if (!introEl || introStarted || !nfCanvas) return;
+                introStarted = true;
+                cancelAnimationFrame(rafId);
+                cancelAnimationFrame(waitRafId);
+                clearTimeout(hideTimer);
+
+                document.body.classList.add('overflow-hidden');
+                introEl.style.opacity = '1';
+                introEl.classList.remove('is-hidden', 'is-done', 'is-waiting', 'is-playing');
+                introEl.classList.add('is-playing');
+
+                if (triggerAudio && nfAudio) {
+                    nfAudio.currentTime = 0;
+                    const p = nfAudio.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => {});
+                    }
+                }
+
+                playVisualSequence();
+            }
+
+            if (introEl) {
+                if ('scrollRestoration' in history) {
+                    history.scrollRestoration = 'manual';
+                }
+                if (window.location.hash) {
+                    history.replaceState(null, '', window.location.pathname + window.location.search);
+                }
+                window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                waitRafId = requestAnimationFrame(renderWaitingFrame);
+
+                // Attempt immediate autoplay with the exact Netflix audio clip
+                if (nfAudio) {
+                    nfAudio.currentTime = 0;
+                    const autoPromise = nfAudio.play();
+                    if (autoPromise && typeof autoPromise.then === 'function') {
+                        autoPromise.then(() => {
+                            if (!introStarted) startIntroPlayback(false);
+                        }).catch(() => {
+                            // Browser blocked autoplay with sound — keep .is-waiting prompt visible for 1-tap start
+                        });
+                    }
+                }
+
+                introEl.addEventListener('click', (e) => {
+                    if (e.target === skipBtn) return;
+                    if (!introStarted) {
+                        startIntroPlayback(true);
+                    }
+                });
+
+                if (enterBtn) {
+                    enterBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (!introStarted) startIntroPlayback(true);
+                    });
+                }
+
+                if (skipBtn) {
+                    skipBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        introStarted = true;
+                        finishIntro();
+                    });
+                }
+
+                if (replayIntroBtn) {
+                    replayIntroBtn.addEventListener('click', () => {
+                        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                        introStarted = false;
+                        startIntroPlayback(true);
+                    });
+                }
+
+                document.addEventListener('keydown', (e) => {
+                    if (introEl.classList.contains('is-hidden')) return;
+                    if (!introStarted && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        startIntroPlayback(true);
+                    } else if (e.key === 'Escape') {
+                        introStarted = true;
+                        finishIntro();
+                    }
+                });
+            }
         });
     </script>
 </body>
