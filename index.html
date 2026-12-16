@@ -141,6 +141,20 @@
             display: block;
             pointer-events: none;
         }
+        .nf-prompt {
+            position: fixed;
+            left: 50%;
+            top: calc(50% + clamp(105px, 20vh, 165px));
+            transform: translateX(-50%);
+            z-index: 3;
+            text-align: center;
+            transition: opacity 0.25s ease;
+            white-space: nowrap;
+        }
+        #netflix-intro.is-playing .nf-prompt {
+            opacity: 0;
+            pointer-events: none;
+        }
         .nf-skip-btn {
             position: fixed;
             right: 1.5rem;
@@ -169,9 +183,16 @@
 <body class="antialiased overflow-hidden">
 
     <!-- Netflix "R" Ribbon-Stripe Segregation Intro Overlay -->
-    <div id="netflix-intro" class="is-playing" role="dialog" aria-label="RiyankaFlix Intro">
+    <div id="netflix-intro" class="is-waiting" role="dialog" aria-label="RiyankaFlix Intro">
         <audio id="nf-tadum-audio" src="public/assets/aistudio/NETFLIX_Sounds_Effect__c1ee19a4.mp3" preload="auto"></audio>
         <canvas id="nf-canvas" aria-hidden="true"></canvas>
+
+        <div id="nf-prompt" class="nf-prompt">
+            <button id="nf-enter-btn" type="button" class="inline-flex items-center gap-2.5 bg-[#e50914] hover:bg-[#f40612] text-white text-sm font-bold tracking-wider uppercase px-7 py-3 rounded shadow-lg shadow-red-950/50 transition-transform hover:scale-105 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4"><path d="M8 5v14l11-7z"/></svg>
+                Enter Portfolio
+            </button>
+        </div>
 
         <button id="nf-skip-btn" type="button" class="nf-skip-btn">Skip Intro</button>
     </div>
@@ -3054,12 +3075,13 @@
             const nfCanvas = document.getElementById('nf-canvas');
             const nfAudio = document.getElementById('nf-tadum-audio');
             const skipBtn = document.getElementById('nf-skip-btn');
+            const enterBtn = document.getElementById('nf-enter-btn');
             const replayIntroBtn = document.getElementById('replay-intro-btn');
 
             let rafId = null;
+            let waitRafId = null;
             let hideTimer = null;
             let introStarted = false;
-            let audioUnlocked = false;
 
             const LOG_W = 260;
             const LOG_H = 320;
@@ -3259,12 +3281,36 @@
                 ctx.restore();
             }
 
+            function renderWaitingFrame(ts) {
+                if (introStarted || !nfCanvas || !introEl || introEl.classList.contains('is-hidden')) return;
+                const { w, h, dpr } = resizeCanvas();
+                const ctx = nfCanvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, w, h);
+
+                const pulse = 1 + Math.sin((ts || 0) * 0.0026) * 0.016;
+                const baseScale = (Math.min(w, h) * 0.34) / LOG_H;
+                const drawScale = baseScale * pulse;
+                const haloRadius = LOG_H * drawScale * 0.82;
+
+                drawHaloGlow(ctx, w / 2, h / 2, haloRadius, 0.42 + Math.sin((ts || 0) * 0.0026) * 0.06);
+
+                ctx.save();
+                ctx.translate(w / 2, h / 2);
+                ctx.scale(drawScale, drawScale);
+                ctx.shadowColor = 'rgba(229, 9, 20, 0.55)';
+                ctx.shadowBlur = 18;
+                ctx.drawImage(solidOff, -LOG_W / 2, -LOG_H / 2, LOG_W, LOG_H);
+                ctx.restore();
+
+                waitRafId = requestAnimationFrame(renderWaitingFrame);
+            }
+
             function finishIntro() {
                 if (!introEl) return;
                 cancelAnimationFrame(rafId);
+                cancelAnimationFrame(waitRafId);
                 clearTimeout(hideTimer);
-                document.removeEventListener('pointerdown', unlockAudioOnGesture);
-                document.removeEventListener('keydown', unlockAudioOnGesture);
                 if (nfAudio) {
                     nfAudio.pause();
                     nfAudio.currentTime = 0;
@@ -3381,33 +3427,11 @@
                 rafId = requestAnimationFrame(tick);
             }
 
-            function tryPlayIntroAudio(fromStart = false) {
-                if (!nfAudio || !introEl || introEl.classList.contains('is-done') || introEl.classList.contains('is-hidden')) return;
-                if (fromStart) nfAudio.currentTime = 0;
-                const p = nfAudio.play();
-                if (p && typeof p.then === 'function') {
-                    p.then(() => {
-                        audioUnlocked = true;
-                        document.removeEventListener('pointerdown', unlockAudioOnGesture);
-                        document.removeEventListener('keydown', unlockAudioOnGesture);
-                    }).catch(() => {
-                        // Browser blocked unmuted autoplay before user interaction; unlock silently on first gesture
-                    });
-                }
-            }
-
-            function unlockAudioOnGesture(e) {
-                if (e && e.target === skipBtn) return;
-                if (!audioUnlocked) {
-                    tryPlayIntroAudio(false);
-                }
-            }
-
             function startIntroPlayback(triggerAudio = true) {
                 if (!introEl || introStarted || !nfCanvas) return;
                 introStarted = true;
-                audioUnlocked = false;
                 cancelAnimationFrame(rafId);
+                cancelAnimationFrame(waitRafId);
                 clearTimeout(hideTimer);
 
                 document.body.classList.add('overflow-hidden');
@@ -3415,10 +3439,12 @@
                 introEl.classList.remove('is-hidden', 'is-done', 'is-waiting', 'is-playing');
                 introEl.classList.add('is-playing');
 
-                if (triggerAudio) {
-                    document.addEventListener('pointerdown', unlockAudioOnGesture);
-                    document.addEventListener('keydown', unlockAudioOnGesture);
-                    tryPlayIntroAudio(true);
+                if (triggerAudio && nfAudio) {
+                    nfAudio.currentTime = 0;
+                    const p = nfAudio.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => {});
+                    }
                 }
 
                 playVisualSequence();
@@ -3432,9 +3458,19 @@
                     history.replaceState(null, '', window.location.pathname + window.location.search);
                 }
                 window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                waitRafId = requestAnimationFrame(renderWaitingFrame);
 
-                // Start the Netflix "R" intro immediately without any blocking prompt
-                startIntroPlayback(true);
+                if (enterBtn) {
+                    enterBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (!introStarted) startIntroPlayback(true);
+                    });
+                }
+
+                introEl.addEventListener('click', (e) => {
+                    if (e.target === skipBtn) return;
+                    if (!introStarted) startIntroPlayback(true);
+                });
 
                 if (skipBtn) {
                     skipBtn.addEventListener('click', (e) => {
@@ -3454,7 +3490,10 @@
 
                 document.addEventListener('keydown', (e) => {
                     if (introEl.classList.contains('is-hidden')) return;
-                    if (e.key === 'Escape') {
+                    if (!introStarted && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        startIntroPlayback(true);
+                    } else if (e.key === 'Escape') {
                         introStarted = true;
                         finishIntro();
                     }
